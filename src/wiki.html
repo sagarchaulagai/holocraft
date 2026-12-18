@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HoloCraft Wiki</title>
+  <link rel="stylesheet" href="editor/style.css">
+  <link rel="stylesheet" href="editor/wiki.css">
+  <script defer src="editor/shell.js"></script>
+  <script defer src="editor/wiki.js"></script>
+</head>
+
+<body class="wiki">
+  <header class="topbar">
+    <a href="index.html" class="brand"><i data-icon="logo"></i>HoloCraft</a>
+    <nav aria-label="Main">
+      <a href="index.html"><i data-icon="converter"></i>Converter</a>
+      <a href="wiki.html" aria-current="page"><i data-icon="book"></i>Wiki</a>
+    </nav>
+    <button id="theme" class="icon"></button>
+  </header>
+  <div class="book">
+    <nav class="chapters" aria-label="Wiki topics">
+      <h1><i data-icon="book"></i>HoloCraft Wiki</h1>
+      <label class="find"><i data-icon="search"></i><input type="search" id="search" aria-label="Search wiki"
+          placeholder="Search the wiki"></label>
+      <div id="topics">
+        <a href="#start">Getting started</a>
+        <a href="#preview">3D preview &amp; layers</a>
+        <a href="#anchors">Anchors &amp; placement</a>
+        <a href="#smart">Smart Build</a>
+        <a href="#textures">Textures &amp; appearance</a>
+        <a href="#controls">In-game controls</a>
+        <a href="#packs">Switching packs</a>
+        <a href="#materials">Materials &amp; validation</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#developer">Developer guide</a>
+        <a href="#importing" class="dev-topic">Import and editor state</a>
+        <a href="#rendering" class="dev-topic">Block models and preview</a>
+        <a href="#planning" class="dev-topic">Smart Build and materials</a>
+        <a href="#generation" class="dev-topic">Pack files and switching</a>
+        <a href="#inputs" class="dev-topic">HUD, items and validation</a>
+        <a href="#testing" class="dev-topic">Testing and debugging</a>
+        <a href="#credits">Credits &amp; licensing</a>
+      </div>
+      <p id="empty" hidden>No matching topics.</p>
+    </nav>
+    <div class="reading">
+      <article id="start">
+        <div class="kicker">Getting started</div>
+        <h2>Your first hologram</h2>
+        <p>Turn a build into a Bedrock resource pack. Place a red cushion to see the guide, then build against it one
+          layer at a time.</p>
+        <ol class="steps">
+          <li><strong>Choose a structure</strong>Open the <a href="index.html">converter</a> and click <b>Import
+              structure</b>. Select a <code>.litematic</code> or <code>.mcstructure</code> file. You can also try the
+            Pinewood cabin example.</li>
+          <li><strong>Check the preview</strong>Drag to orbit and scroll to zoom. Leave <b>Cushion</b>, <b>Red</b> and
+            <b>HUD + item controls</b> selected for your first export.</li>
+          <li><strong>Export and activate</strong>Click <b>Export pack</b>. Open the downloaded
+            <code>.holocraft.mcpack</code> with Minecraft Bedrock. Under your world's <b>Resource Packs</b>, activate
+            the imported pack. You can also use Global Resources where allowed.</li>
+          <li><strong>Place the anchor</strong>Set down one ordinary red cushion. Stand near it and press <kbd>F10</kbd>
+            or tap <b>Tools</b>. Swing a feather in empty air to hide or show the guide.</li>
+        </ol>
+        <p class="note">Reloading the page clears unsaved changes.</p>
+        <p>Working on the converter? The <a href="#developer">developer guide</a> maps features to their
+          source files and explains how to test a change.</p>
+      </article>
+      <article id="preview">
+        <div class="kicker">Converter</div>
+        <h2>3D preview &amp; layers</h2>
+        <p>The camera changes your view of the build. Use <b>Placement</b> to rotate the exported structure.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Mouse</th>
+              <th>Touch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Orbit</td>
+              <td>Drag</td>
+              <td>Drag one finger</td>
+            </tr>
+            <tr>
+              <td>Zoom</td>
+              <td>Scroll or use + / −</td>
+              <td>Pinch</td>
+            </tr>
+            <tr>
+              <td>Pan</td>
+              <td>Shift + drag or middle drag</td>
+              <td>Drag two fingers</td>
+            </tr>
+            <tr>
+              <td>Isolate a layer</td>
+              <td>Right-click a block</td>
+              <td>Tap Single and use the slider</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Inspect a slice</h3>
+        <p><b>All</b> shows the whole build. <b>Single</b> isolates one construction layer. <b>Up to</b> shows that
+          layer and everything below it. The slider and step buttons use the source height. Floor components such as
+          redstone dust stay with their support when possible.</p>
+        <p>Fixed placement exports the current selection. With live controls, the selection is your starting view. Use
+          the circular arrow to reset the camera and the grid icon to hide the floor. Expand the preview for more space
+          and press <kbd>Esc</kbd> to return.</p>
+        <h3>What the browser shows</h3>
+        <p>The WebGL preview uses the same block models as the export. Sunlight and shadows help show depth.
+          Minecraft controls the final lighting. If WebGL is unavailable or a mesh cannot load, the basic preview
+          approximates blocks with simpler shapes.</p>
+      </article>
+      <article id="anchors">
+        <div class="kicker">Converter</div>
+        <h2>Anchors &amp; placement</h2>
+        <p>An anchor tells the game where to draw your hologram. It stays visible to players with the matching pack
+          active.</p>
+        <h3>Cushion</h3>
+        <p>Use the color selected in the editor. A standalone guide or a set of switchable packs needs no anvil name.
+          Each matching cushion can show a copy, so use just one nearby.</p>
+        <p>For multiple guides at once, choose <b>One pack with separate anchors</b>. Select each file chip to assign
+          its cushion name and color. Rename each cushion in an anvil before placing it.</p>
+        <h3>Leash knot</h3>
+        <p>Enter the block coordinates of the knot, including Y. Tie a lead at that fence. Each guide needs a distinct
+          position. A knot at the same coordinates in another dimension can also match.</p>
+        <h3>Offset and rotation</h3>
+        <p>Open <b>Placement</b> and enable <b>Show anchor in preview</b>. The offset runs from the anchor to the
+          build's starting corner in blocks. Try X 2, Y 0, Z 0 first. Positive Y lifts the build. Rotate in quarter
+          turns and confirm alignment in your world.</p>
+      </article>
+      <article id="smart">
+        <div class="kicker">Converter</div>
+        <h2>Smart Build</h2>
+        <p>Select <b>Smart Build</b> after importing a build. Drag the timeline, type a step number or click
+          <b>Focus</b> for a closer look. Right-click a visible cell to inspect its step. Open <b>Placement order</b>
+          for coordinates and block states before rotation and offset.</p>
+        <p>The current step uses the same geometry and textures as Classic. Blue previews future work. Turn on
+          <b>Colored placement ticks</b> for small green marks and orange placement reminders. Yellow supports and cyan
+          footprints are suggestions. Check the ground, reach, headroom and stability in your world. Never remove a
+          support while a block or player relies on it.</p>
+        <p><b>Planning &amp; colors</b> changes step sizes, routing preferences, colors and visibility. <b>Materials</b>
+          includes the current step, upcoming steps, all remaining work and separate temporary counts. No inventory scan
+          is involved.</p>
+        <h3>Fewer item changes</h3>
+        <p>Smart Build groups nearby placements that use the same item. When a run spans several steps, the panel shows
+          how many to bring. On mixed steps, select a highlighted material to preview holding it. Select it again to
+          restore the whole step.</p>
+        <p>In game, simply hold the matching item in your main hand. The current step narrows to those placements when
+          the planner can separate them. If another material has to go down first, the item is unrecognized or the hand
+          signal is unavailable, you see the full step. The pack checks up to 16 common items across the guides. Disable
+          <b>Focus on the item in hand</b> before export if you prefer to see everything.</p>
+        <p><b>Check the full step before confirming.</b> Empty your hand or hold paper. Confirm marks the entire step,
+          including any placements you hid. You can also use the HUD to confirm without changing items.</p>
+        <h3>In game</h3>
+        <p>Use HUD or item controls. Open Tools or F10. Build switches between Smart and Classic. Confirm records a
+          manual confirmation and advances. Next and Previous only browse. The list in the game shows the full bill.
+          Each pack includes a SMART_BUILD text file with step details.</p>
+        <ul>
+          <li>Leather browses steps. Sneak to go back. String jumps ten steps in either direction.</li>
+          <li>Paper confirms. Sneak with paper to reset progress.</li>
+          <li>Flint cycles the view. Sneak with flint to show or hide confirmed work in gray.</li>
+          <li>Bone toggles supports. Sneak with bone to toggle navigation.</li>
+          <li>Coal switches modes. Check blocks with iron in Classic. Amethyst adjusts opacity in both modes.</li>
+        </ul>
+        <p class="note">Manual checks do not verify world blocks. Browser progress stays in this session. Exported
+          guides start at step one and can reset when the anchor reloads. Test Smart Build on your client before relying
+          on it.</p>
+      </article>
+      <article id="textures">
+        <div class="kicker">Converter</div>
+        <h2>Textures &amp; appearance</h2>
+        <p>Open <b>Appearance</b> in Pack settings. Both choices use the same models. Changing the selection updates
+          the preview and the export for every structure in the project.</p>
+        <h3>In-game</h3>
+        <p>Minecraft supplies installed block textures in the game. The browser uses sample artwork where it cannot read
+          those textures. The preview shows how components fit together, including repeater delay, torch positions and
+          redstone paths.</p>
+        <h3>Texture pack</h3>
+        <p>Import your build, choose <b>Texture pack</b> and click <b>Load texture pack</b>. Select a Bedrock
+          <code>.mcpack</code> or <code>.zip</code> containing PNG or TGA files under <code>textures/blocks/</code>.
+          HoloCraft previews and embeds matching textures. Unmatched blocks keep their default appearance. Only embedded
+          textures can fade when you lower opacity.</p>
+        <p>Switch back to <b>In-game</b> to compare the same view. Select <b>Texture pack</b> again to restore your
+          artwork, or <b>Clear</b> to remove it.</p>
+        <h3>Use a matching hologram pack</h3>
+        <p>For one schematic, you can also load a <code>.mcpack</code> with a matching model and texture atlas under <b>Texture pack</b>. Choose the
+          exact build and orientation. HoloCraft checks the occupied cells and uses the supplied model and texture atlas
+          in the preview and exported pack.</p>
+        <p class="note">Only share textures and builds that you have permission to redistribute. See <a
+            href="#credits">credits and licensing</a>.</p>
+      </article>
+      <article id="controls">
+        <div class="kicker">Minecraft Bedrock</div>
+        <h2>In-game controls</h2>
+        <p>Choose <b>HUD + item controls</b> before exporting to enable all three input methods.</p>
+        <h3>Keyboard &amp; touch</h3>
+        <p><kbd>Tab</kbd> opens the materials list. Scroll, then use <kbd>Tab</kbd> or <kbd>Esc</kbd> to close. Press
+          <kbd>F10</kbd> for tools. Left and Right choose an action. Up and Down apply it.</p>
+        <p>On touch, tap <b>List</b> for materials. Tap again to close, then tap <b>Tools</b>. Use the X, Y and Z
+          buttons to move the guide in one-block steps.</p>
+        <h3>Item swings</h3>
+        <p>Stand near the guide. Swing once in empty air, away from the cushion and other entities.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Normal</th>
+              <th>Sneaking</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Feather</td>
+              <td colspan="2">Hide or show</td>
+            </tr>
+            <tr>
+              <td>Leather</td>
+              <td>Next layer</td>
+              <td>Previous layer</td>
+            </tr>
+            <tr>
+              <td>Flint</td>
+              <td colspan="2">Switch between single and cumulative layers</td>
+            </tr>
+            <tr>
+              <td>Stick</td>
+              <td>Move along your view</td>
+              <td>Move the opposite way</td>
+            </tr>
+            <tr>
+              <td>Copper ingot</td>
+              <td>Turn 90°</td>
+              <td>Turn back</td>
+            </tr>
+            <tr>
+              <td>Amethyst shard</td>
+              <td>Raise opacity</td>
+              <td>Lower opacity</td>
+            </tr>
+            <tr>
+              <td>Iron ingot</td>
+              <td colspan="2">Toggle block validation</td>
+            </tr>
+            <tr>
+              <td>Paper</td>
+              <td>Show all layers</td>
+              <td>Reset the guide</td>
+            </tr>
+            <tr>
+              <td>Arrow in a linked set</td>
+              <td>Next pack</td>
+              <td>Previous pack</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Leather cycles from the highest occupied layer to all layers, then back to the first. Movement is limited to
+          eight blocks per axis. Embedded artwork fades in 10% steps from 100% to 40%.</p>
+        <p>With simultaneous named anchors, swing an arrow to cycle the item target. Sneak and swing to stop controlling
+          it. Item-only exports omit the HUD. Fixed exports have no live controls.</p>
+      </article>
+      <article id="packs">
+        <div class="kicker">Minecraft Bedrock</div>
+        <h2>Switching packs</h2>
+        <p>Use two to four separate packs on one ordinary red cushion. The first pack hosts the shared menu. Keep it
+          above the others in the active stack.</p>
+        <h3>Start from schematics</h3>
+        <p>Import the files together. Keep red cushions and HUD controls selected. Choose <b>Separate
+            packs</b>. Download every file in the dialog. Import the other builds into Bedrock, then import the first
+          one and activate all of them.</p>
+        <h3>Add a build to existing packs</h3>
+        <p>Import the new schematic, open <b>Pack selector</b> and choose the original pack files or the installed
+          <code>resource_packs</code> folder. Check the packs you want to keep and click <b>Link to this export</b>.
+          Export the new build and activate it above the others.</p>
+        <h3>Already have independent packs?</h3>
+        <p>Select the existing files and choose <b>Download selector only</b>. Import the selector and activate it above
+          the originals. Use single-build HoloCraft cushion packs made with the default renderer and HUD or item
+          controls.</p>
+        <p class="note">The menu uses exact pack IDs and versions. It cannot discover arbitrary active packs. If you
+          re-export a build, update the links.</p>
+        <h3>Choose a build in game</h3>
+        <p>Use <kbd>F10</kbd> and the Up or Down key beside a name. Left and Right change pages. On Android tap
+          <b>Tools</b>, then the name. Swing an arrow to cycle.</p>
+      </article>
+      <article id="materials">
+        <div class="kicker">Minecraft Bedrock</div>
+        <h2>Materials &amp; validation</h2>
+        <p>Click <b>Materials</b> above the preview to see the complete list, the visible layers of the selected guide
+          or its raw block IDs. The in-game list covers the full build. Fluids are counted by cell.</p>
+        <h3>Check a build</h3>
+        <p>Swing an iron ingot or choose <b>Check</b> in Tools. On a single layer the check covers only that layer. In
+          cumulative view it checks the visible layers together.</p>
+        <ul>
+          <li><b>Red !</b> shows a missing or incorrect block.</li>
+          <li><b>Amber</b> means the check is running.</li>
+          <li><b>Green</b> means the expected block types matched.</li>
+        </ul>
+        <p>Air cells and block states are ignored. Check directional blocks, redstone settings and extra blocks
+          yourself. The materials list estimates placements without reading your inventory.</p>
+      </article>
+      <article id="troubleshooting">
+        <div class="kicker">Support</div>
+        <h2>Troubleshooting</h2>
+        <h3>The cushion shows nothing</h3>
+        <p>Confirm the pack is active and check the color and any required name. Disable unrelated packs overriding the
+          same entity. For linked builds, keep the host above its exact dependencies.</p>
+        <h3>Tab or F10 does nothing</h3>
+        <p>Check that you exported with HUD + item controls. Other HUD, armor stand and player packs can conflict. Try
+          the guide in a private world with only the required packs active.</p>
+        <h3>Item swings are ignored</h3>
+        <p>Stand up and aim into empty air. Look for a brief cyan flash over the anchor. Try switching between first and
+          third person or disabling Paper Doll.</p>
+        <h3>The preview is slow or simplified</h3>
+        <p>Enable hardware acceleration and reopen the page in a current browser with WebGL 2. Try a smaller build or a
+          single guide. You can still use the basic preview if accelerated drawing is unavailable.</p>
+        <h3>The converter rejects my file</h3>
+        <p>Use a valid Litematica or Bedrock structure file. Each structure can span up to 128 blocks per axis. Keep the
+          set within 8,192 occupied blocks. Texture packs can be up to 128 MiB.</p>
+      </article>
+      <article id="developer">
+        <div class="kicker">Developer guide</div>
+        <h2>Where the code lives</h2>
+        <p>Start with the part of HoloCraft you want to change. The paths below are relative to <code>src/</code>,
+          the folder that contains the working website.</p>
+        <h3>Find a starting point</h3>
+        <dl class="file-map">
+          <dt><a href="#importing">Import and editor state</a></dt>
+          <dd>For a rejected schematic, start in <code>core/structures.js</code>. For a setting that resets when
+            you switch guides, follow <code>editor/app.js</code> from <code>loadFiles()</code> to <code>refresh()</code>.</dd>
+          <dt><a href="#rendering">Block models and preview</a></dt>
+          <dd>For an upside-down stair or a missing texture, inspect <code>render/print.js</code>. If the exported
+            pack looks right but the browser looks wrong, start in <code>editor/mesh.js</code>.</dd>
+          <dt><a href="#planning">Smart Build and materials</a></dt>
+          <dd>Change placement order in <code>smart/planner.js</code>, access suggestions in <code>smart/access.js</code>
+            and item counts in <code>core/materials.js</code>.</dd>
+          <dt><a href="#generation">Pack files and switching</a></dt>
+          <dd>Change the pack description in <code>pack/pack.js</code>. Change the download filename or the
+            dependencies between packs in <code>pack/selector.js</code>.</dd>
+          <dt><a href="#inputs">HUD, items and validation</a></dt>
+          <dd>Start with <code>controls/hud.js</code> for the in-game layout or <code>controls/items.js</code>
+            for the action triggered by an item swing.</dd>
+          <dt><a href="#testing">Testing and debugging</a></dt>
+          <dd>Inspect the files before compression, compare the preview with Bedrock and test linked downloads.</dd>
+        </dl>
+        <h3>How the website starts</h3>
+        <p>Open <code>index.html</code> directly for local development. The deferred scripts execute in document
+          order. <code>core/structures.js</code> creates the shared <code>HC</code> object. Each later script
+          registers functions on it. <code>editor/app.js</code> runs last and connects them to the page.</p>
+        <p>When you add a shared converter module, load it after its dependencies in both <code>index.html</code>
+          and <code>worker.js</code>. In a development checkout, mirror the same order in <code>runtime.cjs</code>
+          for Node tests. Keep browser-only scripts out of the worker.</p>
+        <h3>Site layout and wiki</h3>
+        <p><code>editor/style.css</code> defines colors, spacing and responsive layout. <code>editor/shell.js</code>
+          draws the SVG logo and icons, and remembers the theme. The Inter typeface and its license are in
+          <code>editor/fonts/</code>.</p>
+        <p>To add a wiki topic, put a link in <code>#topics</code> and an article with the corresponding ID in
+          <code>wiki.html</code>. Keep them in the same order. <code>editor/wiki.js</code> uses that order for search,
+          the current topic and the previous and next links. <code>editor/wiki.css</code> styles the reading pane.</p>
+      </article>
+      <article id="importing">
+        <div class="kicker">Developer guide</div>
+        <h2>Import and editor state</h2>
+        <p>Follow one file from <b>Import structure</b> to the first frame. The parser reads blocks, the editor
+          adds placement settings, and the viewer draws the selected guide.</p>
+        <ol class="steps">
+          <li><strong>Read the file</strong>Both the file picker and drag-and-drop call <code>loadFiles()</code>
+            in <code>editor/app.js</code>. It converts each file into a <code>Uint8Array</code> and calls
+            <code>run("parse", name, bytes)</code>.</li>
+          <li><strong>Decode the structure</strong><code>HC.parse()</code> in <code>core/structures.js</code>
+            checks the filename and size, decompresses gzip when present and reads Named Binary Tag (NBT) data.
+            Litematica uses big-endian numbers. Bedrock structures use little-endian numbers.</li>
+          <li><strong>Normalize the blocks</strong><code>javaScene()</code> unpacks palette indices and combines
+            regions, including regions drawn in a negative direction. It rejects conflicting overlaps.
+            <code>bedrock()</code> reads the two block layers and counts secondary blocks omitted where both
+            layers occupy the same cell.</li>
+          <li><strong>Create a guide</strong><code>HC.configure()</code> in <code>core/scene.js</code> supplies
+            defaults. The editor's <code>guideFor()</code> selects the rendering style. The first import replaces
+            the Pinewood cabin from <code>HC.example()</code>. Further imports add guides.</li>
+        </ol>
+        <h3>What to inspect in the debugger</h3>
+        <dl class="file-map">
+          <dt><code>scene</code></dt>
+          <dd>Source dimensions in <code>size</code> and occupied cells in <code>blocks</code>. A cell has
+            <code>x</code>, <code>y</code>, <code>z</code> and a <code>type</code> with a block name and states.</dd>
+          <dt><code>current</code></dt>
+          <dd>The selected guide. It holds the scene, quarter turns, offset, layer, view mode, cushion color
+            and knot coordinates. Changing the camera leaves the guide's exported rotation alone.</dd>
+          <dt><code>project</code></dt>
+          <dd>The complete export request, including <code>guides</code>, title, anchor type, control flags,
+            optional images and Smart Build preferences. <code>editor/controls.js</code> translates the
+            control menu into <code>hud</code>, <code>items</code> and <code>menu</code> flags.</dd>
+        </dl>
+        <h3>Why the displayed layer can differ from Y</h3>
+        <p>Place redstone dust at Y 5 above stone at Y 4. <code>HC.buildLayers()</code> assigns the dust to
+          layer 4 so both appear together. Its source Y stays 5. The editor adds one to the layer number for
+          display. Inspect <code>HC.visible()</code> for filtering and <code>HC.layerRange()</code> for slider bounds.</p>
+        <p class="note">The reader limits a file to 16 MiB and each axis to 128 blocks. The editor permits four
+          guides and 8,192 occupied cells in total. When changing limits, check the reader, the combined count in
+          <code>loadFiles()</code> and <code>validate()</code> in <code>pack/pack.js</code>.</p>
+      </article>
+      <article id="rendering">
+        <div class="kicker">Developer guide</div>
+        <h2>Block models and preview</h2>
+        <p>The WebGL preview and the default pack exporter call <code>HC.print.compile()</code> in
+          <code>render/print.js</code>. If the same face is missing in both places, inspect that shared path first.</p>
+        <h3>From a block state to a mesh</h3>
+        <p><code>translate()</code> maps Java properties to the states expected by the model.
+          <code>layout()</code> associates cells with layers, resolves paired chests and looks up wire connections
+          through <code>render/detail.js</code>. For a chest that fails to join, check both neighbors before editing
+          the shape of the lid.</p>
+        <p><code>render/renderer.js</code> provides three builders. <code>BlockGeoMaker</code> turns a block
+          into faces, <code>TextureAtlas</code> resolves texture fragments, and <code>PolyMeshMaker</code>
+          indexes positions, normals and texture coordinates. The compiler groups the result into rendering
+          passes by texture and layer, with extra partitions for Smart Build.</p>
+        <h3>Which lookup table controls a block?</h3>
+        <dl class="file-map">
+          <dt><code>render/data/shapes.js</code></dt>
+          <dd>Matches names and patterns to a model family, such as stairs or slabs.</dd>
+          <dt><code>render/data/geometry.js</code></dt>
+          <dd>Describes parts of a model in pixels. Look here for dimensions, pivots, rotation and conditional pieces.</dd>
+          <dt><code>render/data/states.js</code></dt>
+          <dd>Connects block properties to rotations and texture variants, including defaults.</dd>
+          <dt><code>render/data/blocks.js</code></dt>
+          <dd>Maps a block and its individual faces to texture keys.</dd>
+          <dt><code>render/data/terrain.js</code></dt>
+          <dd>Resolves keys into image paths, variations and tint information.</dd>
+        </dl>
+        <p class="note">These tables and the renderer are generated together. In a full development checkout,
+          <code>tools/vendor-renderer.mjs</code> rebuilds them. Keep project-specific translations in
+          <code>render/print.js</code> so a rebuild preserves them.</p>
+        <h3>Textures and opacity</h3>
+        <p><code>HC.openArt()</code> in <code>core/art.js</code> reads selected archive entries and decodes
+          PNG or TGA tiles. <code>HC.print.loadArt()</code> matches them to the guides. A pack with a matching
+          model and atlas takes a separate path through <code>render/hologram.js</code>, which checks the mesh
+          and occupied cells. <code>render/opacity.js</code> selects texture sheets with different alpha values.
+          Textures available only inside Minecraft have no local pixels to fade.</p>
+        <h3>When only the preview looks wrong</h3>
+        <p><code>editor/mesh.js</code> converts model quads into triangles, reverses the Bedrock X direction and
+          converts model pixels to block units. <code>editor/tiles.js</code> supplies sample artwork for installed
+          textures. <code>editor/viewport.js</code> handles WebGL 2 buffers, lighting, shadows and picking a layer
+          from a click.</p>
+        <p><code>editor/camera.js</code> handles orbit, pan, zoom and redraws. Inspect the preview section's
+          <code>data-renderer</code> attribute. <code>mesh</code> means the WebGL path is active.
+          <code>basic</code> means <code>editor/preview.js</code> is drawing the Canvas fallback. The fallback
+          uses simpler shapes and the surface rules in <code>render/surfaces.js</code> and <code>render/detail.js</code>.</p>
+      </article>
+      <article id="planning">
+        <div class="kicker">Developer guide</div>
+        <h2>Smart Build and materials</h2>
+        <p>Classic groups blocks by construction layer. Smart Build also assigns each source cell to a step.
+          Keep those assignments stable when changing how the preview or exported guide draws a block.</p>
+        <h3>How a plan is made</h3>
+        <p><code>HC.construction(scene, options)</code> in <code>smart/planner.js</code> builds the placement
+          graph and schedules groups of cells. With material priority, it compares candidate schedules using
+          item changes, travel, step count, temporary supports and warnings. Fewer item changes can still lose
+          if the route becomes too long.</p>
+        <p><code>smart/access.js</code> estimates where a player can stand and where temporary supports may help.
+          It assumes a walkable plane at Y 0 and works from the blueprint. It cannot see surrounding terrain.
+          If a route looks impossible, inspect the stand positions and warnings in the plan.</p>
+        <h3>Trace a cell through a step</h3>
+        <p>Pick an index <code>i</code> in <code>scene.blocks</code>. <code>plan.owner[i]</code> identifies
+          the step in <code>plan.steps</code>. <code>plan.focus[i]</code> gives the cell's item filter within that
+          step. Zero means the cell has no individual item filter. Preserve the source index when rotating
+          the mesh or grouping faces by texture.</p>
+        <dl class="file-map">
+          <dt><code>editor/smart.js</code> and <code>editor/stepmesh.js</code></dt>
+          <dd>The panel manages preferences, the timeline, placement order and preview confirmations.
+            The mesh helper builds the overlays drawn around the textured step.</dd>
+          <dt><code>smart/guide.js</code></dt>
+          <dd>Groups boxes by step and role, calculates material totals and describes the current batch.
+            This is the shared place to check which blocks count as upcoming or completed.</dd>
+          <dt><code>smart/pack.js</code> and <code>smart/controls.js</code></dt>
+          <dd><code>prepare()</code> reuses a compatible plan or rebuilds it. <code>install()</code> writes
+            the guide resources and step report. The controls module generates the in-game expressions for
+            browsing, holding an item, confirming a step and switching back to Classic.</dd>
+        </dl>
+        <h3>Why a material count can differ from the block count</h3>
+        <p><code>HC.placement()</code> in <code>core/materials.js</code> maps a placed block to the item a
+          builder needs. For example, <code>redstone_wire</code> contributes redstone dust.
+          <code>HC.materials()</code> combines rows and <code>HC.materialText()</code> formats the report.
+          Compare the full build with the selected step before investigating a discrepancy. Navigation markers
+          and temporary support suggestions stay separate from permanent placements.</p>
+      </article>
+      <article id="generation">
+        <div class="kicker">Developer guide</div>
+        <h2>Pack files and switching</h2>
+        <p>An exported <code>.holocraft.mcpack</code> is a ZIP archive. Open a copy with an archive viewer
+          and compare its entries with the object returned by <code>HC.resources(project)</code>.</p>
+        <h3>From Export pack to a download</h3>
+        <p>The export button in <code>editor/app.js</code> chooses a single build or a set of linked packs.
+          For a single download, <code>HC.build()</code> in <code>pack/pack.js</code> calls
+          <code>resources()</code> to validate the project, prepare Smart Build, compile geometry and assemble
+          files. <code>HC.zip()</code> in <code>core/archive.js</code> writes the archive. That module also
+          encodes PNG images and computes checksums.</p>
+        <dl class="file-map">
+          <dt><code>manifest.json</code></dt>
+          <dd>The header holds the title, description, pack UUID and version. In <code>pack/pack.js</code>,
+            <code>packSummary()</code> describes placement or activation order. The header appends the
+            ReheSagar subscription line. Keep the leading <code>HoloCraft</code> text because the pack reader
+            and installed-pack scanner check it.</dd>
+          <dt><code>pack_icon.png</code></dt>
+          <dd><code>icon()</code> draws the in-game icon. The website uses the separate SVG in
+            <code>editor/shell.js</code>. Updating the README logo leaves both of these unchanged.</dd>
+          <dt><code>entity/</code> and <code>models/entity/</code></dt>
+          <dd>The client entity binds a cushion or leash knot to geometry, materials and textures.
+            Look for a filename ending in <code>_hp.geo.json</code> for layered meshes.
+            Other geometry can include cubes, markers and input receivers.</dd>
+          <dt><code>render_controllers/</code> and <code>animations/</code></dt>
+          <dd>Controllers select the model and texture to draw. With live controls, animations also move,
+            rotate and hide guide bones. For a missing layer, check both visibility and bone scale.</dd>
+          <dt><code>textures/</code> and <code>materials/</code></dt>
+          <dd>Follow the texture alias from the entity to its image path. A path into the installed game
+            can be valid even if that PNG is absent from the archive. Custom sheets and generated icons travel
+            with the pack.</dd>
+        </dl>
+        <h3>How separate packs stay linked</h3>
+        <p><code>editor/selector.js</code> handles file selection, installed folders and the download dialog.
+          <code>pack/selector.js</code> checks eligibility in <code>HC.canSwitch()</code> and builds the
+          providers before the first pack. <code>HC.selectorResources()</code> records their UUIDs and versions
+          as dependencies. <code>HC.packName()</code> cleans the download name and adds the file extension.</p>
+        <p><code>pack/library.js</code> reads a compatible guide with <code>HC.readGuide()</code>. It checks the
+          mesh, artwork and placement data. <code>HC.combinePacks()</code> builds one archive from those guides.
+          A selector instead points to resources that stay in the other installed packs.</p>
+        <p class="note">If a linked pack stops working after a fresh export, compare the first pack's
+          <code>dependencies</code> against the other packs' <code>header.uuid</code> and <code>header.version</code>.
+          A matching display name alone cannot restore the link.</p>
+      </article>
+      <article id="inputs">
+        <div class="kicker">Developer guide</div>
+        <h2>HUD, items and validation</h2>
+        <p>The browser writes Bedrock JSON and MoLang expressions into the resource pack. Once the pack is in
+          Minecraft, the generated controllers handle input without a connection to the editor.</p>
+        <h3>Follow a feather swing</h3>
+        <ol class="steps">
+          <li><strong>Identify the command</strong>The bindings in <code>controls/items.js</code> associate the
+            feather with visibility. <code>publisher()</code> checks the held item, swing and sneak state, then
+            publishes a numbered command.</li>
+          <li><strong>Carry the command</strong><code>controls/player.js</code> connects the generated player
+            animation controller to existing Bedrock animation aliases. The item module also writes player
+            render controllers. Repeating a command briefly gives the anchor a chance to receive it.</li>
+          <li><strong>Apply it once</strong><code>receiver()</code> in <code>controls/items.js</code> checks the
+            command sequence and updates the guide's state. Keep the input receiver active when hiding guide
+            geometry, or the next swing cannot restore it.</li>
+        </ol>
+        <h3>Follow a keyboard or touch action</h3>
+        <p><code>controls/hud.js</code> builds the desktop and touch panels, the material list and the
+          hook into <code>ui/hud_screen.json</code>. Inspect <code>ui/holocraft.json</code> for the generated
+          controls. <code>controls/icons.js</code> draws their sprites.</p>
+        <p><code>controls/interface.js</code> maps button IDs to actions. A small equipment preview carries the
+          button press to the receiver using the armor stand client definition. The placed guide still uses a
+          cushion or leash knot. When adding a button, check its action ID, icon, desktop binding, touch binding
+          and receiver together.</p>
+        <h3>Pack settings and block checks</h3>
+        <p><code>controls/settings.js</code> builds the optional pack gear settings for layers and placement.
+          The editor selects this mode separately from item controls. For a setting that only fails in one mode,
+          begin with <code>editor/controls.js</code> and inspect the resulting manifest.</p>
+        <p><code>controls/validation.js</code> groups targets by layer and writes particle definitions and
+          animation controllers. Inspect <code>particles/</code> and the files ending in
+          <code>.validation.json</code>. A successful check compares block types. Facing, redstone power and
+          unexpected blocks in empty cells still need a visual check.</p>
+      </article>
+      <article id="testing">
+        <div class="kicker">Developer guide</div>
+        <h2>Testing and debugging</h2>
+        <p>First reproduce the issue with one small structure. Follow the same cell or action through import,
+          preview, the downloaded archive and Minecraft to find where the result changes.</p>
+        <h3>Run both browser paths</h3>
+        <p>Open <code>src/index.html</code> directly to run conversion on the page. To exercise the worker,
+          run <code>python -m http.server 8000 --bind 127.0.0.1 --directory src</code> from the project root
+          and open <code>http://127.0.0.1:8000/</code>. Stop the server with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
+        <p>On HTTP, <code>run()</code> in <code>editor/app.js</code> sends an operation name and arguments to
+          <code>worker.js</code> when workers are available. The worker calls the matching <code>HC</code>
+          function and transfers the result. If only the served site fails, check the worker's
+          <code>importScripts()</code> list and the browser's Network panel for missing files.</p>
+        <h3>Inspect a pack without downloading it</h3>
+        <p>Open the converter's browser console and run this example. It creates a separate project using the
+          built-in cabin and leaves the editor's current selection alone.</p>
+        <pre><code>const guide = HC.configure(HC.example(), 1);
+guide.style = "print";
+
+const files = await HC.resources({
+  title: "Cabin check",
+  host: "cushion",
+  guides: [guide],
+  items: true,
+  hud: true
+});
+
+console.log(files["manifest.json"].header);
+console.table(Object.keys(files));</code></pre>
+        <h3>Check a change end to end</h3>
+        <ol class="steps">
+          <li><strong>Import and preview</strong>Use <b>Import structure</b> with a known build. Compare its size,
+            occupied cells and a distinctive layer. Rotate the guide, inspect an asymmetric block and check the
+            material list.</li>
+          <li><strong>Inspect the download</strong>Choose <b>Export pack</b>. Check the
+            <code>.holocraft.mcpack</code> suffix, open the archive and inspect the manifest, entity and referenced
+            geometry. For switching changes, export two separate packs and verify their dependency IDs.</li>
+          <li><strong>Test in Bedrock</strong>Activate the pack in a test world, place the matching anchor,
+            hide and restore the guide, change layers and check one known block. For Smart Build, confirm a step
+            and return to Classic. For linked packs, switch in both directions.</li>
+        </ol>
+        <h3>Full development checkout</h3>
+        <p>The public website runs from <code>src/</code>. A local development checkout may also include
+          <code>tests/</code>, <code>tools/</code> and <code>examples/litematics/</code>. With those files and
+          Node.js 24, run <code>node --test tests/*.test.js</code> from the project root. Keep example downloads
+          in <code>exports/</code>.</p>
+        <p>For a script-loading issue, start with <code>tests/entrypoints.test.js</code>. For linked builds,
+          use <code>tests/selector.test.js</code>. For steps and material focus, use
+          <code>tests/smart-build.test.js</code>. <code>tools/portable.mjs</code> embeds the website and wiki
+          into a single offline page, so check its output whenever you change script tags or wiki links.</p>
+      </article>
+      <article id="credits">
+        <div class="kicker">About</div>
+        <h2>Credits &amp; licensing</h2>
+        <p>Check the permissions for your artwork and structures before sharing a pack.</p>
+        <p>The browser uses the Inter typeface by the Inter Project Authors, distributed under the <a
+            href="editor/fonts/OFL.txt">SIL Open Font License</a>.</p>
+      </article>
+      <nav class="pages" aria-label="Adjacent topics"><a id="previous"></a><a id="next"></a></nav>
+    </div>
+  </div>
+</body>
+
+</html>

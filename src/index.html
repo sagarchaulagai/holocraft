@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HoloCraft · Bedrock guide builder</title>
+  <link rel="stylesheet" href="editor/style.css">
+  <script defer src="core/structures.js"></script>
+  <script defer src="core/scene.js"></script>
+  <script defer src="render/surfaces.js"></script>
+  <script defer src="render/detail.js"></script>
+  <script defer src="core/archive.js"></script>
+  <script defer src="core/art.js"></script>
+  <script defer src="render/renderer.js"></script>
+  <script defer src="render/data/shapes.js"></script>
+  <script defer src="render/data/geometry.js"></script>
+  <script defer src="render/data/states.js"></script>
+  <script defer src="render/data/blocks.js"></script>
+  <script defer src="render/data/terrain.js"></script>
+  <script defer src="render/hologram.js"></script>
+  <script defer src="render/print.js"></script>
+  <script defer src="render/opacity.js"></script>
+  <script defer src="controls/settings.js"></script>
+  <script defer src="controls/player.js"></script>
+  <script defer src="controls/validation.js"></script>
+  <script defer src="core/materials.js"></script>
+  <script defer src="smart/planner.js"></script>
+  <script defer src="smart/access.js"></script>
+  <script defer src="smart/guide.js"></script>
+  <script defer src="smart/controls.js"></script>
+  <script defer src="smart/pack.js"></script>
+  <script defer src="controls/interface.js"></script>
+  <script defer src="controls/icons.js"></script>
+  <script defer src="controls/hud.js"></script>
+  <script defer src="controls/items.js"></script>
+  <script defer src="pack/library.js"></script>
+  <script defer src="pack/selector.js"></script>
+  <script defer src="pack/pack.js"></script>
+  <script defer src="editor/shell.js"></script>
+  <script defer src="editor/preview.js"></script>
+  <script defer src="editor/tiles.js"></script>
+  <script defer src="editor/mesh.js"></script>
+  <script defer src="editor/stepmesh.js"></script>
+  <script defer src="editor/smart.js"></script>
+  <script defer src="editor/viewport.js"></script>
+  <script defer src="editor/camera.js"></script>
+  <script defer src="editor/controls.js"></script>
+  <script defer src="editor/selector.js"></script>
+  <script defer src="editor/app.js"></script>
+</head>
+
+<body data-start-style="print" data-fixed="false" data-items="true" data-hud="true">
+  <header class="topbar">
+    <a href="index.html" class="brand"><i data-icon="logo"></i>HoloCraft</a>
+    <nav aria-label="Main">
+      <a href="index.html" aria-current="page"><i data-icon="converter"></i>Converter</a>
+      <a href="wiki.html" target="_blank" rel="noopener"><i data-icon="book"></i>Wiki</a>
+    </nav>
+    <button id="theme" class="icon" aria-label="Switch theme"></button>
+  </header>
+  <main>
+    <section class="stage" aria-label="Structure preview">
+      <canvas id="view"
+        aria-label="Drag to orbit. Shift-drag to pan. Scroll or pinch to zoom. Right-click a block for its layer."></canvas>
+      <div class="meta">
+        <div class="row">
+          <h1 id="source"></h1><span id="kind"></span>
+        </div>
+        <div class="stats"><i data-icon="ruler"></i><span id="size"></span><i data-icon="cube"></i><span><b
+              id="count"></b> blocks</span></div>
+      </div>
+      <div class="stage-actions">
+        <button id="materials" class="float" title="View materials" aria-label="Materials"><i
+            data-icon="materials"></i><span>Materials</span></button>
+        <button id="expand" class="float icon" aria-label="Expand preview" title="Expand preview"
+          data-icon="expand"></button>
+      </div>
+      <div id="quality" role="status"></div>
+      <div class="tools float">
+        <button id="zoomIn" class="icon" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+        <button id="zoomOut" class="icon" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+        <button id="reset" class="icon" aria-label="Reset view" title="Reset view" data-icon="reset"></button>
+        <button id="grid" class="icon" aria-label="Show grid" title="Show grid" aria-pressed="true"
+          data-icon="grid"></button>
+      </div>
+      <svg id="compass" viewBox="-40 -40 80 80" aria-hidden="true">
+        <g color="#ef5757">
+          <line />
+          <g>
+            <circle r="8" /><text>X</text>
+          </g>
+        </g>
+        <g color="#20af78">
+          <line />
+          <g>
+            <circle r="8" /><text>Y</text>
+          </g>
+        </g>
+        <g color="#407bf8">
+          <line />
+          <g>
+            <circle r="8" /><text>Z</text>
+          </g>
+        </g>
+      </svg>
+      <div id="timeline" class="layer-tools float" hidden>
+        <div class="row">
+          <button id="stepBack" class="icon" aria-label="Previous step">&#8249;</button>
+          <label>Step <input id="jump" type="number" min="1" aria-label="Jump to step"></label>
+          <span id="totalSteps"></span>
+          <button id="stepNext" class="icon" aria-label="Next step">&#8250;</button>
+          <button id="focusStep" aria-pressed="false">Focus</button>
+        </div>
+        <input type="range" id="scrub" min="1" aria-label="Construction timeline">
+      </div>
+      <div class="layer-tools float" id="classicLayers">
+        <div class="row">
+          <span class="layer-title"><i data-icon="packs"></i>Layers</span>
+          <div id="mode" class="choices">
+            <button data-val="all">All</button><button data-val="slice">Single</button><button data-val="upto">Up
+              to</button>
+          </div>
+        </div>
+        <div class="row slider" hidden>
+          <button id="prevLayer" class="icon" data-icon="minus" aria-label="Previous layer"></button>
+          <input type="range" min="1" aria-label="Layer" id="layer">
+          <button id="nextLayer" class="icon" data-icon="plus" aria-label="Next layer"></button>
+          <output id="level" for="layer"></output>
+        </div>
+      </div>
+      <a class="camera-help" href="wiki.html#preview" title="Preview controls" aria-label="Preview controls"
+        target="_blank" rel="noopener" data-icon="help"></a>
+    </section>
+    <aside>
+      <div class="scroll">
+        <div class="panel-heading">
+          <h2>Pack settings</h2><button id="selector"><i data-icon="packs"></i>Pack selector</button>
+        </div>
+        <button id="import">
+          <i data-icon="upload"></i>
+          <span><strong>Import structure</strong><small>Drop a .litematic or .mcstructure file</small></span>
+        </button>
+        <input type="file" id="files" accept=".mcstructure,.litematic" multiple hidden>
+        <div id="guides"></div>
+        <div class="sub" id="hint" hidden></div>
+        <div class="library">
+          <div id="linkInfo" class="sub"></div><button id="unlink" hidden>Clear links</button>
+        </div>
+        <section id="buildPanel">
+          <h3>Build mode</h3>
+          <div class="choices" id="buildMode" role="group" aria-label="Build mode">
+            <button id="classicMode" aria-pressed="true">Classic</button>
+            <button id="smartMode" aria-pressed="false"><i data-icon="packs"></i>Smart Build</button>
+          </div>
+          <div id="stepPanel" hidden>
+            <div class="row" id="stepTitle"><strong id="stepName"></strong><span id="difficulty"></span></div>
+            <div id="stepLegend"></div>
+            <div id="stepRun" class="sub"></div>
+            <div id="stepBill"></div>
+            <div id="handHint" class="sub"></div>
+            <div class="sub" id="stepRoute"></div>
+            <div class="sub" id="stepSupport"></div>
+            <div class="row" id="stepActions">
+              <button id="confirmStep">Confirm &amp; next</button>
+              <button id="resetSteps">Reset progress</button>
+            </div>
+            <div class="sub" id="progressInfo" aria-live="polite"></div>
+            <details>
+              <summary>Placement order<small id="stepCount"></small></summary>
+              <div class="sub" id="depends"></div>
+              <ol id="order"></ol>
+            </details>
+            <details>
+              <summary>Planning &amp; colors</summary>
+              <label>Step size<select id="stepSize">
+                  <option value="small">Small (8 cells)</option>
+                  <option value="medium" selected>Medium (18 cells)</option>
+                  <option value="large">Large (36 cells)</option>
+                </select></label>
+              <label>Prioritize<select id="priority">
+                  <option value="balanced">Balanced</option>
+                  <option value="material" selected>Fewer material changes</option>
+                  <option value="access">Easier access</option>
+                </select></label>
+              <p id="switches" class="sub"></p>
+              <p class="sub">Changing the size, priority or temporary material restarts the plan.</p>
+              <label>Temporary material<input id="tempMaterial" list="tempList" value="scaffolding"
+                  maxlength="48"></label>
+              <datalist id="tempList">
+                <option value="scaffolding">
+                <option value="dirt">
+                <option value="cobblestone">
+              </datalist>
+              <label>Show<select id="stepView">
+                  <option value="0">Current step</option>
+                  <option value="1" selected>Current and next</option>
+                  <option value="2">Entire build</option>
+                </select></label>
+              <label class="toggle"><input type="checkbox" id="completed">Manually confirmed steps</label>
+              <label class="toggle"><input type="checkbox" id="scaffold" checked>Suggested supports</label>
+              <label class="toggle"><input type="checkbox" id="nav" checked>Route and standing positions</label>
+              <label class="toggle"><input type="checkbox" id="held" checked>Focus on the item in hand</label>
+              <p class="sub">On mixed steps, hold a matching item to see its independent placements. Empty your hand to
+                see the full step.</p>
+              <label class="toggle"><input type="checkbox" id="cues">Colored placement ticks</label>
+              <div id="smartColors"></div>
+            </details>
+            <a href="wiki.html#smart" target="_blank" rel="noopener">Smart Build controls &amp; guidance</a>
+          </div>
+        </section>
+        <label id="multiLabel" hidden>Multiple structures<select id="multiple">
+            <option value="switch">Separate packs on one cushion</option>
+            <option value="named">One pack with separate anchors</option>
+          </select></label>
+        <label id="titleLabel">Pack name<span class="filename"><input id="title" maxlength="48"
+              autocomplete="off"><span>.holocraft.mcpack</span></span></label>
+        <section>
+          <h3>Anchor</h3>
+          <div id="host" class="choices">
+            <button data-val="cushion"><i data-icon="cushion"></i>Cushion</button>
+            <button data-val="leash_knot"><i data-icon="knot"></i>Leash knot</button>
+          </div>
+          <div class="row" id="seat">
+            <label>Color<span class="color-select"><select id="dye"></select></span></label>
+            <label>Anvil name<input id="label" maxlength="18" spellcheck="false"></label>
+          </div>
+          <div id="knot" hidden><label>Block coordinates</label>
+            <div class="row axes" id="site"></div>
+          </div>
+        </section>
+        <section class="control-panel">
+          <label>In-game controls<select id="controlMode" aria-describedby="controlInfo">
+              <option value="fixed">Fixed placement</option>
+              <option value="hud">HUD + item controls</option>
+              <option value="items">Item controls only</option>
+              <option value="settings">Pack settings (preview)</option>
+            </select></label>
+          <div id="controlInfo" class="sub"></div>
+        </section>
+        <details>
+          <summary><i data-icon="paint"></i>Appearance<small id="currentStyle"></small></summary>
+          <div id="style" class="choices" role="group" aria-label="In-game appearance">
+            <button id="printMode" aria-pressed="true"><i data-icon="cube"></i>In-game</button>
+            <button id="packMode" aria-pressed="false"><i data-icon="packs"></i>Texture pack</button>
+          </div>
+          <div id="textureControls">
+            <div class="row" id="artActions" hidden>
+              <button id="addArt"><i data-icon="upload"></i><span>Load texture pack</span></button>
+              <button id="clearArt" hidden>Clear</button>
+            </div>
+            <input id="art" type="file" accept=".zip,.mcpack" hidden>
+            <div class="sub" id="artInfo" aria-live="polite"></div>
+            <a href="wiki.html#textures" target="_blank" rel="noopener">Texture guide</a>
+          </div>
+        </details>
+        <details>
+          <summary><i data-icon="move"></i>Placement<small id="rotation"></small></summary>
+          <label>Rotation<select id="turn">
+              <option value="0">0&deg;</option>
+              <option value="1">90&deg;</option>
+              <option value="2">180&deg;</option>
+              <option value="3">270&deg;</option>
+            </select></label>
+          <label>Offset in blocks</label>
+          <div class="row axes" id="offset"></div>
+          <label class="toggle"><input type="checkbox" id="anchor">Show anchor in preview</label>
+          <div id="assignment" class="sub"></div>
+        </details>
+      </div>
+      <footer>
+        <div id="status" role="status"></div>
+        <button id="export"><i data-icon="download"></i><span id="exportLabel">Export pack</span></button>
+      </footer>
+    </aside>
+  </main>
+  <dialog id="selectorDialog" aria-labelledby="selectorTitle">
+    <form method="dialog"><button aria-label="Close">&times;</button></form>
+    <h2 id="selectorTitle">Pack selector</h2>
+    <p>Link up to three existing packs to your new build. To switch between existing packs only, choose two to four and
+      download a selector.</p>
+    <div class="row">
+      <button id="scan">Installed folder</button>
+      <button id="pickPacks">Choose .mcpack files</button>
+    </div>
+    <input type="file" id="installed" webkitdirectory multiple hidden>
+    <input type="file" id="packs" accept=".mcpack" multiple hidden>
+    <div id="packOptions"></div>
+    <div id="packStatus" role="status" class="sub"></div>
+    <p class="sub">Use the Bedrock <strong>resource_packs</strong> folder or the exact original files you imported.
+      Choose single-build cushion packs with the default renderer and item or HUD controls.</p>
+    <button id="linkPacks" disabled>Link to this export</button>
+    <button id="makeSelector" disabled>Download selector only</button>
+  </dialog>
+  <dialog id="downloads" aria-labelledby="downloadTitle">
+    <form method="dialog"><button aria-label="Close">&times;</button></form>
+    <h2 id="downloadTitle">Your separate packs</h2>
+    <p>Download and import each file. Activate the numbered packs in this order, with the first at the top. The first
+      pack contains the controls.</p>
+    <div id="downloadRows"></div>
+    <p class="sub">Place one red cushion. Press F10 and use Up or Down to choose a pack. Use Left or Right for more
+      pages. On touch, tap Tools and the pack name.</p>
+  </dialog>
+  <dialog id="dialog">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2 id="heading"></h2>
+    <div id="list" hidden></div>
+  </dialog>
+  <div id="drop" hidden>Drop structures to import</div>
+</body>
+
+</html>

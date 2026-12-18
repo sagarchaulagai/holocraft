@@ -1,0 +1,44 @@
+# Private local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Tooling and browser build outputs
+node_modules/
+dist/
+coverage/
+.cache/
+__pycache__/
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local development, examples and research
+/AGENTS.md
+/docs/
+/examples/
+/experiments/
+/tests/
+/third_party/
+/tools/
+/web/
+/src/runtime.cjs
+/scratch/
+/private/
+
+# Generated packs and user structures
+/exports/
+*.mcpack
+*.mcworld
+*.mcaddon
+*.mcstructure
+*.litematic
+*.zip
