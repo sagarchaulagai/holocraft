@@ -8,13 +8,19 @@
   Turn a Litematica schematic or Bedrock structure into a hologram you can build against in Minecraft Bedrock.
 </p>
 
+<p align="center">
+  <strong><a href="https://sagarchaulagai.github.io/holocraft/">Open HoloCraft</a></strong>
+  ·
+  <a href="https://sagarchaulagai.github.io/holocraft/wiki.html">Read the wiki</a>
+</p>
+
 ![The Pinewood cabin in HoloCraft’s 3D preview, with layer controls and pack settings](assets/preview.png)
 
 HoloCraft reads `.litematic` and `.mcstructure` files in your browser and exports a `.holocraft.mcpack` resource pack. Your files stay on your device. The hologram shows where each block goes while you place the blocks yourself.
 
 ## Your first hologram
 
-1. Open `src/index.html` in a recent browser. Keep the `src` folder intact. You can try the **Pinewood cabin** example right away or choose **Import structure** to load your own build.
+1. [Open HoloCraft](https://sagarchaulagai.github.io/holocraft/) in your browser. Try the **Pinewood cabin** example or choose **Import structure** to load your own build.
 2. Drag to orbit and scroll to zoom. Right-click a block to inspect its layer. Keep **Cushion**, **Red**, and **HUD + item controls** selected for your first pack.
 3. Choose **Export pack**. Open the downloaded `.holocraft.mcpack` file with Minecraft Bedrock and activate it under your world's **Resource Packs**.
 4. Place a red cushion near your build site. Press **F10** or tap **Tools** to adjust the hologram. Swing a feather in empty air to hide or show it.
@@ -37,7 +43,7 @@ With **HUD + item controls** enabled, stand near the cushion and use the keyboar
 | Rotate by 90° | Swing a copper ingot |
 | Check block placement | Swing an iron ingot |
 
-Open **Wiki** in the converter for texture packs, placement, Smart Build controls, and troubleshooting. A project can contain up to **8,192 occupied blocks** across all its structures. Each structure can span up to **128 blocks per axis**.
+See the [HoloCraft wiki](https://sagarchaulagai.github.io/holocraft/wiki.html) for texture packs, placement, Smart Build controls, and troubleshooting. A project can contain up to **8,192 occupied blocks** across all its structures. Each structure can span up to **128 blocks per axis**.
 
 ## License
 
