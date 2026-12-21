@@ -12,6 +12,8 @@
   <strong><a href="https://sagarchaulagai.github.io/holocraft/">Open HoloCraft</a></strong>
   ·
   <a href="https://sagarchaulagai.github.io/holocraft/wiki.html">Read the wiki</a>
+  ·
+  <a href="#conversion-api">Conversion API</a>
 </p>
 
 ![The Pinewood cabin in HoloCraft’s 3D preview, with layer controls and pack settings](assets/preview.png)
@@ -44,6 +46,46 @@ With **HUD + item controls** enabled, stand near the cushion and use the keyboar
 | Check block placement | Swing an iron ingot |
 
 See the [HoloCraft wiki](https://sagarchaulagai.github.io/holocraft/wiki.html) for texture packs, placement, Smart Build controls, and troubleshooting. A project can contain up to **8,192 occupied blocks** across all its structures. Each structure can span up to **128 blocks per axis**.
+
+## Conversion API
+
+Convert one `.litematic` or `.mcstructure` file into a `.holocraft.mcpack` with the same Classic, red cushion, HUD and item controls as the editor. Both APIs accept up to 16 MiB per structure.
+
+### Browser
+
+Import the [JavaScript module](https://sagarchaulagai.github.io/holocraft/api.js) from a web page. The conversion runs in a browser worker and keeps the file on the device.
+
+```html
+<input type="file" id="structure" accept=".litematic,.mcstructure">
+<script type="module">
+  import { convert } from "https://sagarchaulagai.github.io/holocraft/api.js";
+
+  document.querySelector("#structure").onchange = async (event) => {
+    const [file] = event.target.files;
+    if (!file) return;
+    try {
+      const pack = await convert(file);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(pack);
+      link.download = pack.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+</script>
+```
+
+### HTTP
+
+GitHub Pages hosts the browser module. To receive HTTP uploads, run `npm start` from the repository root with Node.js 24.2 or later. No packages are required. The server listens on `127.0.0.1:3000` by default.
+
+```sh
+curl --fail --show-error -F "file=@house.litematic" http://127.0.0.1:3000/api/convert -o house.holocraft.mcpack
+```
+
+Use `curl.exe` in Windows PowerShell. For Bedrock files, replace `house.litematic` with `house.mcstructure`. The server processes the upload in memory and returns the pack as a binary attachment. See the [API reference](https://sagarchaulagai.github.io/holocraft/wiki.html#api) for raw uploads, limits and errors. Run `npm test` to check both formats.
 
 ## License
 

@@ -476,7 +476,30 @@
       },
     };
   }
+
+  // Single-file API defaults match the editor's initial Classic export.
+  async function convertFile(file) {
+    need(file.size > 0 && file.size <= HC.MAX_FILE_BYTES, "Choose a nonempty file up to 16 MiB.");
+    const scene = await HC.parse(file.name, new Uint8Array(await file.arrayBuffer()));
+    const base = file.name
+      .split(/[\\/]/)
+      .pop()
+      .replace(/\.(litematic|mcstructure)$/i, "");
+    scene.name = base.replace(/[\x00-\x1f\x7f§]/g, " ").trim() || "HoloCraft";
+    const title = scene.name.slice(0, 48).toWellFormed().trim();
+    const guide = { ...HC.configure(scene, 1), style: "print" };
+    const bytes = await HC.build({
+      title,
+      host: "cushion",
+      items: true,
+      hud: true,
+      guides: [guide],
+    });
+    return { name: HC.packName(title), bytes };
+  }
+
   Object.assign(HC, {
+    convertFile,
     resources,
     validate,
     build: async (project) => HC.zip(await resources(project)),

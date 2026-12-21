@@ -6,8 +6,12 @@
     MAX_BLOCKS = 8192,
     SPAN = 128;
   const air = /^(?:minecraft:)?(?:cave_air|void_air|air|structure_void)$/;
+  class ConversionError extends Error {
+    name = "ConversionError";
+  }
+
   function need(condition, problem) {
-    if (!condition) throw new Error(problem);
+    if (!condition) throw new ConversionError(problem);
   }
 
   async function inflate(bytes, format) {
@@ -317,5 +321,5 @@
     return scene;
   }
 
-  globalThis.HC = { parse, MAX_BLOCKS, need };
+  globalThis.HC = { parse, MAX_BLOCKS, MAX_FILE_BYTES: LIMIT, need };
 })();

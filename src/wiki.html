@@ -37,6 +37,7 @@
         <a href="#materials">Materials &amp; validation</a>
         <a href="#troubleshooting">Troubleshooting</a>
         <a href="#developer">Developer guide</a>
+        <a href="#api" class="dev-topic">Conversion API</a>
         <a href="#importing" class="dev-topic">Import and editor state</a>
         <a href="#rendering" class="dev-topic">Block models and preview</a>
         <a href="#planning" class="dev-topic">Smart Build and materials</a>
@@ -329,6 +330,8 @@
           the folder that contains the working website.</p>
         <h3>Find a starting point</h3>
         <dl class="file-map">
+          <dt><a href="#api">Conversion API</a></dt>
+          <dd>Call <code>convert(file)</code> from a website or send a structure to the Node.js HTTP server.</dd>
           <dt><a href="#importing">Import and editor state</a></dt>
           <dd>For a rejected schematic, start in <code>core/structures.js</code>. For a setting that resets when
             you switch guides, follow <code>editor/app.js</code> from <code>loadFiles()</code> to <code>refresh()</code>.</dd>
@@ -361,6 +364,67 @@
         <p>To add a wiki topic, put a link in <code>#topics</code> and an article with the corresponding ID in
           <code>wiki.html</code>. Keep them in the same order. <code>editor/wiki.js</code> uses that order for search,
           the current topic and the previous and next links. <code>editor/wiki.css</code> styles the reading pane.</p>
+      </article>
+      <article id="api">
+        <div class="kicker">Developer guide</div>
+        <h2>Conversion API</h2>
+        <p>Pass in a single <code>.litematic</code> or <code>.mcstructure</code> file and get a
+          <code>.holocraft.mcpack</code> back. The pack uses Classic mode, a red cushion and HUD + item controls.</p>
+        <h3>Convert in a browser</h3>
+        <p>Import <code>api.js</code> in a module script. Pass the <code>File</code> from a file picker to
+          <code>convert()</code>. It resolves to a new <code>File</code> with the download name in
+          <code>pack.name</code> and rejects with an error if conversion fails.</p>
+        <pre><code>import { convert } from "https://sagarchaulagai.github.io/holocraft/api.js";
+
+const input = document.querySelector('input[type="file"]');
+input.onchange = async () =&gt; {
+  const [file] = input.files;
+  if (!file) return;
+  const pack = await convert(file);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(pack);
+  link.download = pack.name;
+  link.click();
+  setTimeout(() =&gt; URL.revokeObjectURL(link.href), 60000);
+};</code></pre>
+        <p>This mode runs locally in <code>worker.js</code>. When importing from another origin, the host
+          page must allow a blob worker and scripts from the HoloCraft site. You can also host the
+          complete <code>src/</code> directory on the same origin as your application.</p>
+        <h3>Convert over HTTP</h3>
+        <p>The HTTP server is separate from GitHub Pages. With Node.js 24.2 or later, run <code>npm start</code>
+          at the repository root. Send a request to <code>POST /api/convert</code> using either of these formats.</p>
+        <dl class="file-map">
+          <dt>Multipart form</dt>
+          <dd>Send one file under the field <code>file</code>. Let the HTTP client set the multipart boundary.</dd>
+          <dt>Raw bytes</dt>
+          <dd>Set <code>Content-Type</code> to <code>application/octet-stream</code> and pass the URL-encoded
+            filename with its extension in the <code>filename</code> query parameter.</dd>
+        </dl>
+        <pre><code>curl --fail -F "file=@house.litematic" http://127.0.0.1:3000/api/convert -o house.holocraft.mcpack
+
+curl --fail -H "Content-Type: application/octet-stream" --data-binary "@tower.mcstructure" "http://127.0.0.1:3000/api/convert?filename=tower.mcstructure" -o tower.holocraft.mcpack</code></pre>
+        <p>In Windows PowerShell, use <code>curl.exe</code>. A successful request returns <code>200</code> with
+          binary pack bytes and a <code>Content-Disposition</code> download filename. Check the status before
+          saving the body. Errors return JSON with an <code>error</code> message.</p>
+        <table>
+          <thead><tr><th>HTTP status</th><th>What to check</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td>Send exactly one nonempty file and include its name.</td></tr>
+            <tr><td>413</td><td>Keep the structure within 16 MiB.</td></tr>
+            <tr><td>415</td><td>Check the request type and filename extension.</td></tr>
+            <tr><td>422</td><td>Check the structure data, version and dimensions. The converter allows 128 blocks per axis and 8,192 occupied cells.</td></tr>
+            <tr><td>503</td><td>Both upload slots are busy. Retry after the delay in <code>Retry-After</code>.</td></tr>
+            <tr><td>504</td><td>Conversion exceeded 30 seconds. Try a smaller build.</td></tr>
+          </tbody>
+        </table>
+        <h3>Run and test the service</h3>
+        <p><code>api/server.mjs</code> accepts uploads on the configured <code>HOST</code> and <code>PORT</code>.
+          <code>GET /health</code> checks availability. <code>api/convert.mjs</code> reads each upload in a
+          separate Node worker. Both APIs use <code>HC.convertFile()</code> in <code>pack/pack.js</code> for
+          parsing, naming and export. Run <code>npm test</code> to exercise the HTTP endpoint.</p>
+        <p class="note">The HTTP service receives a copy of the file and processes it in memory. It listens on
+          localhost by default and has no built-in authentication. Add access controls, HTTPS and rate limits
+          before exposing it publicly.</p>
       </article>
       <article id="importing">
         <div class="kicker">Developer guide</div>
