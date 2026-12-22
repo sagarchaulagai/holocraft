@@ -237,6 +237,7 @@
     return { first: ys[0], last: ys.at(-1) };
   }
 
+  const largeBuild = (scene) => scene.blocks.length > 8192;
   function configure(scene, index) {
     return {
       scene,
@@ -245,7 +246,7 @@
       turn: 0,
       offset: [2, 0, 0],
       layer: layerRange(scene).first,
-      mode: "all",
+      mode: largeBuild(scene) ? "slice" : "all",
       site: [0, 64, 0],
       style: "outline",
     };
@@ -406,6 +407,7 @@
     buildLayers,
     levels,
     layerRange,
+    largeBuild,
     configure,
     example,
   });

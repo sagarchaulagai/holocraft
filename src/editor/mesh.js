@@ -7,14 +7,15 @@
   // (dust, lichen, torches) into the surface supporting them.
   const nearCell = (n) =>
     Math.abs(Math.abs(n - Math.round(n)) - 0.025) < 0.00001 ? Math.round(n) : n;
-  async function previewMesh(guide, art) {
+  async function previewMesh(guide, art, prepared) {
     const overlay = guide.smart ? HC.stepMesh(guide) : null;
     const { turn, scene } = guide;
     const { passes, mapped } = await HC.print.compile(
       { ...guide, offset: [0, 0, 0] },
       false,
-      true,
-      art ?? new Map()
+      !!guide.smart || !HC.largeBuild(scene),
+      art ?? new Map(),
+      prepared
     );
     const paths = [...passes.keys()].filter(Boolean);
     if (!paths.length) paths.push("anchor");
@@ -24,8 +25,7 @@
       : null;
     const stride = 10;
     let count = 6;
-    for (const parts of passes.values())
-      for (const { poly_mesh } of parts) count += poly_mesh.polys.length;
+    for (const parts of passes.values()) for (const part of parts) count += part.faces;
     const vertices = new Float32Array((count * 6 + (overlay?.anchor ?? 0)) * stride);
     const [w, h, d] = scene.size;
     const size = turn % 2 ? [d, h, w] : [w, h, d];
@@ -156,5 +156,11 @@
       }
     return { smart: !!overlay, size, vertices, ranges, tiles, image, anchor, stride };
   }
-  HC.previewMesh = previewMesh;
+  // Keep the palette and neighbor-dependent shapes in the preview worker.
+  // Subsequent requests need only a view mode and layer number.
+  function layerRenderer(guide, art = new Map()) {
+    const prepared = HC.print.prepare(guide, art);
+    return async (mode, layer) => previewMesh({ ...guide, mode, layer }, art, await prepared);
+  }
+  Object.assign(HC, { previewMesh, layerRenderer });
 })();

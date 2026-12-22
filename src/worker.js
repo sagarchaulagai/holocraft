@@ -36,9 +36,23 @@ importScripts(
   ].map((path) => new URL(path, self.holoCraftWorkerURL || self.location.href).href)
 );
 
+// A dedicated preview worker lives for one scene, orientation and texture set.
+let preview;
 // Transfer the generated buffers without copying large archives back to the editor.
 self.onmessage = async ({ data: { op, args } }) => {
   try {
+    if (op === "preview") {
+      const [mode, layer, guide, art] = args;
+      if (!preview) {
+        importScripts("editor/tiles.js", "editor/mesh.js");
+        preview = HC.layerRenderer(guide, art);
+      }
+      const value = await preview(mode, layer);
+      const transfer = [value.vertices.buffer, value.tiles.data.buffer];
+      if (value.image) transfer.push(value.image);
+      self.postMessage({ value }, transfer);
+      return;
+    }
     const value = await HC[op](...args);
     const transfer = [];
     if (op === "convertFile") {

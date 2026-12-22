@@ -21,6 +21,9 @@
       note_block: "noteblock",
       slime_block: "slime",
       powered_rail: "golden_rail",
+      oak_sign: "standing_sign",
+      oak_wall_sign: "wall_sign",
+      tripwire: "trip_wire",
       oak_fence_gate: "fence_gate",
       oak_trapdoor: "trapdoor",
       wall_torch: "torch",
@@ -81,6 +84,20 @@
         15,
         Math.max(0, Math.trunc(Number(s.power ?? s.redstone_signal) || 0))
       );
+    } else if (name === "oak_sign") {
+      states.ground_sign_direction = Number(s.rotation) || 0;
+    } else if (name === "oak_wall_sign") {
+      states.facing_direction = directions.indexOf(f);
+    } else if (name === "tripwire" || name === "tripwire_hook") {
+      states.attached_bit = bit(s.attached);
+      states.powered_bit = bit(s.powered);
+      if (name === "tripwire_hook") states.direction = (cardinal.indexOf(f) + 2) % 4;
+      else for (const side of cardinal) states["minecraft:connection_" + side] = bit(s[side]);
+    } else if (name === "lava_cauldron") {
+      states.cauldron_liquid = "lava";
+      states.fill_level = 6;
+    } else if (name === "composter") {
+      states.composter_fill_level = Number(s.level) || 0;
     } else if (name === "comparator" || name === "repeater") {
       states["minecraft:cardinal_direction"] = opposite(f);
       if (name === "repeater")
@@ -143,7 +160,7 @@
     } else if (name.endsWith("_slab")) {
       if (s.type === "double") name = name.replace(/_slab$/, "_double_slab");
       else states["minecraft:vertical_half"] = s.type ?? "bottom";
-    } else if (name.endsWith("_fence")) {
+    } else if (name.endsWith("_fence") || name === "iron_bars") {
       for (const side of cardinal) states["minecraft:connection_" + side] = bit(s[side]);
     } else if (name.endsWith("_fence_gate")) {
       states.in_wall_bit = bit(s.in_wall);
@@ -448,18 +465,29 @@
     });
     return { cells, mapped, layers };
   }
-  async function compile(g, knot, menu, images) {
+  // Resolve neighboring blocks and rotate the palette once for a whole guide.
+  // A preview can then build different layers without losing connected shapes.
+  async function prepare(g, images) {
     const source = images.get("#hologram");
     const { cells, mapped, layers } = source
       ? HC.fromHologram(g.scene, source)
       : await fromTemplates(g.scene, images);
-    const groups = new Map();
     for (const paths of layers)
       for (const faces of paths.values())
         for (const face of faces) {
           face.normal = rotate(face.normal, g.turn, 0);
           for (const v of face.vertices) v.pos = rotate(v.pos, g.turn, 8);
         }
+    return { cells, mapped, layers, hologram: !!source };
+  }
+  function makeMesh(batch) {
+    const mesh = new PolyMeshMaker(batch.palette);
+    for (const [id, pos] of batch.positions) mesh.add(id, pos);
+    return mesh.export();
+  }
+  async function compile(g, knot, live, images, prepared) {
+    const { cells, mapped, layers, hologram } = prepared ?? (await prepare(g, images));
+    const groups = new Map();
     const [w, , d] = g.scene.size,
       [ox, oy, oz] = g.offset;
     // The same mesh serves Classic layers and Smart steps. Bind ownership
@@ -469,7 +497,7 @@
       const step = plan?.owner[sourceIndex],
         focus = plan?.focus[sourceIndex];
       const partition = plan ? [layer, step, focus].join() : layer;
-      if (!menu && !HC.visible(layer, g)) continue;
+      if (!live && !HC.visible(layer, g)) continue;
       const [u, v] = [
         [x, z],
         [d - 1 - z, x],
@@ -496,22 +524,30 @@
       }
     }
     const passes = new Map();
+    const defer = HC.largeBuild(g.scene);
     for (const [path, group] of groups) {
       const parts = [];
       for (const batches of group.values())
         for (const [index, batch] of batches.entries()) {
-          const mesh = new PolyMeshMaker(batch.palette);
-          for (const [id, pos] of batch.positions) mesh.add(id, pos);
-          parts.push({
+          const part = {
             y: batch.layer,
             index,
+            faces: batch.count,
             ...(plan ? { step: batch.step, focus: batch.focus } : {}),
-            poly_mesh: mesh.export(),
-          });
+          };
+          // Large meshes live only while this batch is drawn or serialized.
+          // Counting faces must never force the vertex arrays into memory.
+          if (defer)
+            Object.defineProperty(part, "poly_mesh", {
+              enumerable: true,
+              get: () => makeMesh(batch),
+            });
+          else part.poly_mesh = makeMesh(batch);
+          parts.push(part);
         }
       passes.set(path, parts);
     }
-    return { passes, mapped, hologram: !!source };
+    return { passes, mapped, hologram };
   }
-  HC.print = { translate, layout, templates, loadArt, compile };
+  HC.print = { translate, layout, templates, loadArt, prepare, compile };
 })();

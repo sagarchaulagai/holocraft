@@ -5,8 +5,9 @@ import { once } from "node:events";
 import HC from "../src/runtime.cjs";
 import { createApi } from "./server.mjs";
 
-// Build a one-cell NBT file for each format. No private schematics are needed in CI.
-function structure(bedrock) {
+// Build solid NBT fixtures without requiring private schematics in CI.
+function structure(bedrock, size = [1, 1, 1]) {
+  const volume = size.reduce((a, b) => a * b);
   const join = (...parts) => Buffer.concat(parts);
   const byte = (value) => Buffer.of(value);
   function int(value, size = 4) {
@@ -23,11 +24,11 @@ function structure(bedrock) {
   const stone = join(tag(8, bedrock ? "name" : "Name", text("minecraft:stone")), byte(0));
 
   if (bedrock) {
-    const layer = (id) => join(byte(3), int(1), int(id));
+    const layer = (id) => join(byte(3), int(volume), Buffer.alloc(volume * 4, id));
     return compound(
       "",
       tag(3, "format_version", int(1)),
-      list("size", 3, int(1), int(1), int(1)),
+      list("size", 3, ...size.map((n) => int(n))),
       compound(
         "structure",
         list("block_indices", 9, layer(0), layer(-1)),
@@ -35,8 +36,9 @@ function structure(bedrock) {
       )
     );
   }
-  const vector = (name, n) =>
-    compound(name, ...["x", "y", "z"].map((axis) => tag(3, axis, int(n))));
+  const vector = (name, values) =>
+    compound(name, ...["x", "y", "z"].map((axis, i) => tag(3, axis, int(values[i]))));
+  const words = Math.ceil(volume / 32);
   return gzipSync(
     compound(
       "",
@@ -45,10 +47,10 @@ function structure(bedrock) {
         "Regions",
         compound(
           "Stone",
-          vector("Position", 0),
-          vector("Size", 1),
+          vector("Position", [0, 0, 0]),
+          vector("Size", size),
           list("BlockStatePalette", 10, stone),
-          tag(12, "BlockStates", join(int(1), Buffer.alloc(8)))
+          tag(12, "BlockStates", join(int(words), Buffer.alloc(words * 8)))
         )
       )
     )
@@ -116,6 +118,53 @@ test("raw uploads preserve Unicode names without paths in download headers", asy
   const res = await raw("../café.mcstructure", structure(true));
   await checkPack(res, "café", "café.holocraft.mcpack");
   assert.doesNotMatch(res.headers.get("content-disposition"), /\.\.|[\\/]/);
+});
+
+test("both formats share the large-build threshold and project ceiling", async () => {
+  for (const bedrock of [true, false]) {
+    const name = bedrock ? "solid.mcstructure" : "solid.litematic";
+    const scene = await HC.parse(name, structure(bedrock, [64, 16, 64]));
+    assert.equal(scene.blocks.length, 65536);
+    const guide = HC.configure(scene, 1);
+    assert.equal(guide.mode, "slice");
+    for (const [n, mode] of [
+      [8192, "all"],
+      [8193, "slice"],
+    ]) {
+      const part = { ...scene, blocks: scene.blocks.slice(0, n) };
+      assert.equal(HC.configure(part, 1).mode, mode);
+    }
+    const project = { title: "Solid", host: "cushion", guides: [guide] };
+    HC.validate(project);
+    project.guides.push(HC.configure({ ...scene, blocks: scene.blocks.slice(0, 1) }, 2));
+    assert.throws(() => HC.validate(project), /65,536/);
+    await assert.rejects(HC.parse(name, structure(bedrock, [64, 17, 64])), /65,536/);
+  }
+});
+
+test("large exports start on one layer and keep every batch of the same texture", async () => {
+  const res = await raw("solid.litematic", structure(false, [32, 12, 32]));
+  assert.equal(res.status, 200);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const archive = HC.openArchive(bytes, (name) => name, 32 * 1024 ** 2);
+  const pages = [...archive.files.keys()].filter((name) => /_hp(_\d+)?\.geo\.json$/.test(name));
+  assert.ok(pages.length > 1);
+  const json = async (name) => JSON.parse(new TextDecoder().decode(await archive.read(name)));
+  const desc = (await json("entity/cushion.entity.json"))["minecraft:client_entity"].description;
+  assert.match(desc.scripts.pre_animation.join(""), /_mode=1;.*_level=1;/);
+  const guide = await HC.readGuide(bytes);
+  assert.equal(guide.scene.blocks.length, 12288);
+  const parts = guide.prebuilt.passes.flatMap(([, batches]) => batches);
+  assert.equal(new Set(parts.map((p) => p.y)).size, 12);
+  assert.equal(
+    parts.reduce((n, p) => n + p.poly_mesh.polys.length, 0),
+    12288 * 6
+  );
+  const linked = await HC.readGuide(bytes, 2, true);
+  assert.equal(linked.prebuilt.passes.length, guide.prebuilt.passes.length);
+  assert.equal(linked.mode, "slice");
+  archive.files.delete(pages.at(-1));
+  await assert.rejects(HC.readGuide(archive));
 });
 
 test("invalid uploads return JSON and leave the server usable", async () => {

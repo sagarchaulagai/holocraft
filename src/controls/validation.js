@@ -176,7 +176,8 @@
     for (const [y, probes] of byLayer) {
       const alias = ref + "_check" + y;
       const name = "controller.animation." + key + "." + alias;
-      const active = "(" + session.active + ")&&(" + state.filter(y) + ")";
+      const selected = state.checkLayer ? "&&(" + state.checkLayer(y) + ")" : "";
+      const active = "(" + session.active + ")&&(" + state.filter(y) + ")" + selected;
       desc.animations[alias] = name;
       desc.scripts.animate.push({ [alias]: gate });
       controllers[name] = {

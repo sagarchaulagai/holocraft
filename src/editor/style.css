@@ -497,6 +497,10 @@ body:has([data-renderer=basic]) .toggle:has(#anchor) {
     content: "Basic preview"
 }
 
+[data-renderer=loading] #quality:after {
+    content: "Preparing preview…"
+}
+
 [data-renderer=basic] #grid,
 [data-renderer=basic] #compass {
     display: none

@@ -37,39 +37,62 @@
       );
     return { normalized_uvs, positions, normals, uvs, polys };
   }
-  async function artwork(key, models, desc, read, json, linked) {
+  async function* guideModels(key, desc, json) {
+    // Geometry aliases declare how many passes the provider must contain.
+    // Read consecutive files until all of them are accounted for. Linked
+    // guides retain only layer metadata and the first anchor, not vertex data.
+    const count = Object.keys(desc.geometry).filter((id) => /^guide0(?:_p\d+)?$/.test(id)).length;
+    need(count > 0 && count <= 256, invalid);
+    let remaining = count;
+    for (let page = 0; remaining > 0; page++) {
+      const suffix = page ? "_" + page : "";
+      const file = "models/entity/" + key + "_hp" + suffix + ".geo.json";
+      const models = (await json(file))["minecraft:geometry"];
+      need(Array.isArray(models) && models.length && models.length <= remaining, invalid);
+      remaining -= models.length;
+      yield* models;
+    }
+  }
+  async function artwork(key, desc, read, json, linked) {
     const rc = (await json("render_controllers/" + key + ".render_controllers.json"))
       .render_controllers;
-    const passes = new Map(),
+    // Several consecutive models may use the same texture. Keep their order
+    // so a linked pack can use the provider's exact geometry and bone IDs.
+    const passes = [],
       steps = new Map();
     let width,
       height,
+      anchor,
       hologram = false;
-    need(Array.isArray(models) && models.length > 0 && models.length <= 256, invalid);
-    for (const [i, { description, bones }] of models.entries()) {
+    for await (const { description, bones } of guideModels(key, desc, json)) {
+      const i = passes.length;
       const id = "guide0" + (i ? "_p" + i : "");
       const render = rc["controller.render." + key + "_" + id];
       need(
         description.identifier === "geometry." + key + "_" + id &&
+          desc.geometry[id] === description.identifier &&
           render?.geometry === "Geometry." + id,
         invalid
       );
       let path = "";
       if (desc.textures.guide0_atlas && render.arrays?.textures) {
-        need(!steps.size, invalid);
-        width = description.texture_width;
-        height = description.texture_height;
+        width ??= description.texture_width;
+        height ??= description.texture_height;
+        need(width === description.texture_width && height === description.texture_height, invalid);
         hologram = render.ignore_lighting === true;
-        for (let p = 40; p <= 100; p += 10) {
-          const file = "textures/hc/" + key + "_guide0" + (p === 100 ? "" : "_atlas_" + p) + ".png";
-          if (linked) {
-            steps.set(p, file.slice(0, -4));
-            continue;
+        if (!steps.size) {
+          for (let p = 40; p <= 100; p += 10) {
+            const file =
+              "textures/hc/" + key + "_guide0" + (p === 100 ? "" : "_atlas_" + p) + ".png";
+            if (linked) {
+              steps.set(p, file.slice(0, -4));
+              continue;
+            }
+            const png = await read(file),
+              data = await HC.decodeAtlas(png);
+            need(data.width === width && data.height === height, invalid);
+            steps.set(p, png);
           }
-          const png = await read(file),
-            data = await HC.decodeAtlas(png);
-          need(data.width === width && data.height === height, invalid);
-          steps.set(p, png);
         }
       } else {
         const alias = /^Texture\.(block\d+)$/.exec(render.textures[0])?.[1];
@@ -81,8 +104,9 @@
           invalid
         );
       }
-      need(!passes.has(path) && bones[0].name === id + "_anchor" && bones.length > 1, invalid);
-      passes.set(
+      need(bones[0].name === id + "_anchor" && bones.length > 1, invalid);
+      if (!i) anchor = bones[0];
+      passes.push([
         path,
         bones.slice(1).map((b) => {
           const match = /^guide0(?:_p\d+)?_y(\d+)_(\d+)(?:_s(\d+)_m(\d+))?$/.exec(b.name);
@@ -93,13 +117,20 @@
           return {
             y: +match[1],
             index: +match[2],
+            faces: b.poly_mesh.polys.length,
             ...partition,
             poly_mesh: linked ? undefined : mesh(b.poly_mesh),
           };
-        })
-      );
+        }),
+      ]);
     }
-    return { passes, hologram, steps, mapped: { width, height, png: (p = 100) => steps.get(p) } };
+    const prebuilt = {
+      passes,
+      hologram,
+      steps,
+      mapped: { width, height, png: (p = 100) => steps.get(p) },
+    };
+    return { prebuilt, anchor };
   }
   async function placements(key, anchor, json) {
     const [px, py, pz] = anchor.pivot;
@@ -203,11 +234,10 @@
       key && (!desc.geometry.guide1 || primary) && desc.identifier === "minecraft:cushion",
       unsupported
     );
-    const models = (await json("models/entity/" + key + "_hp.geo.json"))["minecraft:geometry"];
-    const prebuilt = await artwork(key, models, desc, read, json, linked);
+    const { prebuilt, anchor } = await artwork(key, desc, read, json, linked);
     if (linked)
       for (const p of prebuilt.steps.values()) need(archive.files.has(p + ".png"), invalid);
-    const { offset, blocks, size } = await placements(key, models[0].bones[0], json);
+    const { offset, blocks, size } = await placements(key, anchor, json);
     const title = header.name.split("\u00b7");
     const name =
       (title[0].trim() === "HC" ? title[1] : header.name)

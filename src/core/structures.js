@@ -3,7 +3,7 @@
   "use strict";
   const LIMIT = 16 * 1024 ** 2,
     VOLUME = 524288,
-    MAX_BLOCKS = 8192,
+    MAX_BLOCKS = 65536,
     SPAN = 128;
   const air = /^(?:minecraft:)?(?:cave_air|void_air|air|structure_void)$/;
   class ConversionError extends Error {
@@ -12,6 +12,15 @@
 
   function need(condition, problem) {
     if (!condition) throw new ConversionError(problem);
+  }
+
+  function checkBlockCount(count) {
+    if (count > MAX_BLOCKS)
+      throw new ConversionError(
+        "Use up to " +
+          MAX_BLOCKS.toLocaleString("en-US") +
+          " occupied blocks across all structures."
+      );
   }
 
   async function inflate(bytes, format) {
@@ -196,7 +205,7 @@
         secondary = layers.length === 2 ? at(layers[1][i]) : null;
       if (primary && secondary) overlays++;
       if (primary || secondary) {
-        need(blocks.length < MAX_BLOCKS, "Use a smaller build with up to 8,192 occupied cells.");
+        checkBlockCount(blocks.length + 1);
         const block = {
           x: Math.floor(i / depth / height),
           y: Math.floor(i / depth) % height,
@@ -302,7 +311,7 @@
           seen.set(key, type);
         }
         if (type) {
-          need(blocks.length < MAX_BLOCKS, "Use a smaller build with up to 8,192 occupied cells.");
+          checkBlockCount(blocks.length + 1);
           blocks.push({ x, y, z, type });
         }
       }
@@ -321,5 +330,5 @@
     return scene;
   }
 
-  globalThis.HC = { parse, MAX_BLOCKS, MAX_FILE_BYTES: LIMIT, need };
+  globalThis.HC = { parse, MAX_BLOCKS, MAX_FILE_BYTES: LIMIT, checkBlockCount, need };
 })();

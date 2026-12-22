@@ -2,6 +2,57 @@
   "use strict";
   const fallback = HC.viewer;
   const clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+  function layerPreview(g, art) {
+    const guide = { scene: g.scene, turn: g.turn };
+    let worker, local, active, pending;
+    if (typeof Worker !== "undefined" && location.protocol !== "file:") {
+      worker = new Worker("worker.js");
+    } else local = HC.layerRenderer(guide, art);
+
+    // During a drag, replace queued jobs with the most recent layer.
+    let first = true;
+    async function pump() {
+      if (active || !pending) return;
+      active = pending;
+      pending = null;
+      const { mode, layer, resolve, reject } = active;
+      try {
+        if (local) resolve(await local(mode, layer));
+        else {
+          const args = first ? [mode, layer, guide, art] : [mode, layer];
+          first = false;
+          resolve(
+            await new Promise((done, fail) => {
+              worker.onmessage = ({ data }) =>
+                data.error ? fail(new Error(data.error)) : done(data.value);
+              worker.onerror = () => fail(new Error("Could not load the preview worker."));
+              worker.postMessage({ op: "preview", args });
+            })
+          );
+        }
+      } catch (error) {
+        reject(error);
+      } finally {
+        active = null;
+        pump();
+      }
+    }
+    return {
+      get(mode, layer) {
+        return new Promise((resolve, reject) => {
+          pending?.resolve(null);
+          pending = { mode, layer, resolve, reject };
+          pump();
+        });
+      },
+      close() {
+        worker?.terminate();
+        active?.resolve(null);
+        pending?.resolve(null);
+        pending = null;
+      },
+    };
+  }
   HC.viewer = (canvas, select) => {
     if (!canvas.ownerDocument) return fallback(canvas, select);
     const stage = canvas.parentElement;
@@ -12,6 +63,8 @@
       source,
       turn,
       images,
+      preview,
+      viewKey,
       plan,
       cues,
       guide,
@@ -19,7 +72,15 @@
       frame = 0,
       version = 0,
       flat;
+    const cache = new Map();
+    function clearPreview() {
+      preview?.close();
+      preview = null;
+      for (const m of cache.values()) m.image?.close();
+      cache.clear();
+    }
     function basic(error) {
+      clearPreview();
       if (error) console.warn("Mesh preview unavailable", error);
       const copy = canvas.cloneNode();
       canvas.replaceWith(copy);
@@ -117,7 +178,7 @@
     };
     canvas.oncontextmenu = (e) => {
       e.preventDefault();
-      if (!mesh) return;
+      if (!mesh || stage.dataset.renderer === "loading") return;
       const { left, top } = canvas.getBoundingClientRect();
       const layer = draw(mesh, guide, view, [e.clientX - left, e.clientY - top]);
       if (layer >= 0) select(layer);
@@ -146,13 +207,19 @@
         host = type;
         view.knot = type === "leash_knot";
         const nextPlan = g.smart ? g.plan : null;
-        if (
+        const layered = !g.smart && HC.largeBuild(g.scene);
+        const key = layered ? g.mode + g.layer : null;
+        const changed =
           source !== g.scene ||
           turn !== g.turn ||
           images !== art ||
           plan !== nextPlan ||
-          cues !== g.smart?.cues
-        ) {
+          cues !== g.smart?.cues;
+        if (changed || key !== viewKey) {
+          if (changed) {
+            clearPreview();
+            if (layered) preview = layerPreview(g, art);
+          }
           plan = nextPlan;
           cues = g.smart?.cues;
           source = g.scene;
@@ -160,13 +227,32 @@
           images = art;
           stage.dataset.renderer = "loading";
           const token = ++version;
-          HC.previewMesh({ ...g }, art)
+          const cached = cache.get(key);
+          const job = cached
+            ? Promise.resolve(cached)
+            : preview
+              ? preview.get(g.mode, g.layer)
+              : HC.previewMesh({ ...g }, art);
+          viewKey = key;
+          job
             .then((next) => {
+              if (!next) return;
               if (token !== version) {
-                next.image?.close();
+                if (!cached) next.image?.close();
                 return;
               }
-              mesh?.image?.close();
+              if (mesh && ![...cache.values()].includes(mesh)) mesh.image?.close();
+              // Keep two previous small slices for backtracking. Whole and
+              // cumulative views may be large and are never cached.
+              if (layered && g.mode === "slice" && next.vertices.byteLength <= 8 * 1024 ** 2) {
+                cache.delete(key);
+                cache.set(key, next);
+                if (cache.size > 3) {
+                  const oldest = cache.keys().next().value;
+                  cache.get(oldest).image?.close();
+                  cache.delete(oldest);
+                }
+              }
               mesh = next;
               stage.dataset.renderer = "mesh";
               request();

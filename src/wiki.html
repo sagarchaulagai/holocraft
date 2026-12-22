@@ -109,6 +109,10 @@
         <p><b>All</b> shows the whole build. <b>Single</b> isolates one construction layer. <b>Up to</b> shows that
           layer and everything below it. The slider and step buttons use the source height. Floor components such as
           redstone dust stay with their support when possible.</p>
+        <h3>Large builds</h3>
+        <p>Above 8,192 occupied blocks, Classic starts on the first occupied layer and skips empty layers as you
+          browse. Keep the default live controls to get the entire build in one pack on one cushion.
+          Choose <b>All</b> for an overview. Large or complex builds use more memory in this view.</p>
         <p>Fixed placement exports the current selection. With live controls, the selection is your starting view. Use
           the circular arrow to reset the camera and the grid icon to hide the floor. Expand the preview for more space
           and press <kbd>Esc</kbd> to return.</p>
@@ -260,7 +264,8 @@
             </tr>
           </tbody>
         </table>
-        <p>Leather cycles from the highest occupied layer to all layers, then back to the first. Movement is limited to
+        <p>On large builds, leather cycles directly from the last occupied layer to the first. Use paper to show
+          all layers. On smaller builds, leather also cycles through the full view. Movement is limited to
           eight blocks per axis. Embedded artwork fades in 10% steps from 100% to 40%.</p>
         <p>With simultaneous named anchors, swing an arrow to cycle the item target. Sneak and swing to stop controlling
           it. Item-only exports omit the HUD. Fixed exports have no live controls.</p>
@@ -294,8 +299,9 @@
         <p>Click <b>Materials</b> above the preview to see the complete list, the visible layers of the selected guide
           or its raw block IDs. The in-game list covers the full build. Fluids are counted by cell.</p>
         <h3>Check a build</h3>
-        <p>Swing an iron ingot or choose <b>Check</b> in Tools. On a single layer the check covers only that layer. In
-          cumulative view it checks the visible layers together.</p>
+        <p>Swing an iron ingot or choose <b>Check</b> in Tools. Large builds check only the selected layer, even
+          when more layers are visible. Choose <b>Single</b> to see exactly which layer you are checking.
+          Smaller builds check all visible layers together.</p>
         <ul>
           <li><b>Red !</b> shows a missing or incorrect block.</li>
           <li><b>Amber</b> means the check is running.</li>
@@ -321,7 +327,7 @@
           single guide. You can still use the basic preview if accelerated drawing is unavailable.</p>
         <h3>The converter rejects my file</h3>
         <p>Use a valid Litematica or Bedrock structure file. Each structure can span up to 128 blocks per axis. Keep the
-          set within 8,192 occupied blocks. Texture packs can be up to 128 MiB.</p>
+          set within 65,536 occupied blocks. Texture packs can be up to 128 MiB.</p>
       </article>
       <article id="developer">
         <div class="kicker">Developer guide</div>
@@ -412,7 +418,7 @@ curl --fail -H "Content-Type: application/octet-stream" --data-binary "@tower.mc
             <tr><td>400</td><td>Send exactly one nonempty file and include its name.</td></tr>
             <tr><td>413</td><td>Keep the structure within 16 MiB.</td></tr>
             <tr><td>415</td><td>Check the request type and filename extension.</td></tr>
-            <tr><td>422</td><td>Check the structure data, version and dimensions. The converter allows 128 blocks per axis and 8,192 occupied cells.</td></tr>
+            <tr><td>422</td><td>Check the structure data, version and dimensions. The converter allows 128 blocks per axis and 65,536 occupied cells.</td></tr>
             <tr><td>503</td><td>Both upload slots are busy. Retry after the delay in <code>Retry-After</code>.</td></tr>
             <tr><td>504</td><td>Conversion exceeded 30 seconds. Try a smaller build.</td></tr>
           </tbody>
@@ -464,7 +470,7 @@ curl --fail -H "Content-Type: application/octet-stream" --data-binary "@tower.mc
           layer 4 so both appear together. Its source Y stays 5. The editor adds one to the layer number for
           display. Inspect <code>HC.visible()</code> for filtering and <code>HC.layerRange()</code> for slider bounds.</p>
         <p class="note">The reader limits a file to 16 MiB and each axis to 128 blocks. The editor permits four
-          guides and 8,192 occupied cells in total. When changing limits, check the reader, the combined count in
+          guides and 65,536 occupied cells in total. When changing limits, check the reader, the combined count in
           <code>loadFiles()</code> and <code>validate()</code> in <code>pack/pack.js</code>.</p>
       </article>
       <article id="rendering">
@@ -572,7 +578,9 @@ curl --fail -H "Content-Type: application/octet-stream" --data-binary "@tower.mc
             <code>editor/shell.js</code>. Updating the README logo leaves both of these unchanged.</dd>
           <dt><code>entity/</code> and <code>models/entity/</code></dt>
           <dd>The client entity binds a cushion or leash knot to geometry, materials and textures.
-            Look for a filename ending in <code>_hp.geo.json</code> for layered meshes.
+            Layered meshes start in <code>_hp.geo.json</code> and continue in numbered files such as
+            <code>_hp_1.geo.json</code>. The exporter groups batches by face count and generates large meshes
+            as it writes each file. Keep all files together in the pack.
             Other geometry can include cubes, markers and input receivers.</dd>
           <dt><code>render_controllers/</code> and <code>animations/</code></dt>
           <dd>Controllers select the model and texture to draw. With live controls, animations also move,
@@ -639,7 +647,8 @@ curl --fail -H "Content-Type: application/octet-stream" --data-binary "@tower.mc
           and open <code>http://127.0.0.1:8000/</code>. Stop the server with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
         <p>On HTTP, <code>run()</code> in <code>editor/app.js</code> sends an operation name and arguments to
           <code>worker.js</code> when workers are available. The worker calls the matching <code>HC</code>
-          function and transfers the result. If only the served site fails, check the worker's
+          function and transfers the result. A dedicated worker reuses prepared block models across large
+          Classic previews and transfers only the requested view. If only the served site fails, check the worker's
           <code>importScripts()</code> list and the browser's Network panel for missing files.</p>
         <h3>Inspect a pack without downloading it</h3>
         <p>Open the converter's browser console and run this example. It creates a separate project using the

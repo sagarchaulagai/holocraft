@@ -45,7 +45,9 @@ With **HUD + item controls** enabled, stand near the cushion and use the keyboar
 | Rotate by 90° | Swing a copper ingot |
 | Check block placement | Swing an iron ingot |
 
-See the [HoloCraft wiki](https://sagarchaulagai.github.io/holocraft/wiki.html) for texture packs, placement, Smart Build controls, and troubleshooting. A project can contain up to **8,192 occupied blocks** across all its structures. Each structure can span up to **128 blocks per axis**.
+**Large builds** open in Single view automatically above 8,192 occupied blocks. With the default controls, one pack contains all layers of the build. Use leather to move between layers and paper to show them all. Placement checks cover the selected layer. Fixed placement exports only the visible selection.
+
+A project can contain up to **65,536 occupied blocks** across all its structures. Each structure can span up to **128 blocks per axis**. See the [HoloCraft wiki](https://sagarchaulagai.github.io/holocraft/wiki.html) for texture packs, placement, Smart Build controls, and troubleshooting.
 
 ## Conversion API
 

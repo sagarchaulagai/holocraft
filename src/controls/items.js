@@ -18,7 +18,7 @@
       .split("_")
       .map((s) => s[0].toUpperCase() + s.slice(1))
       .join(" ");
-  function instructions(multi = false, library = false, linked = false) {
+  function instructions(multi = false, library = false, linked = false, large = false) {
     return [
       "Left-click once in empty air for each control. Keep clear of blocks, players and the cushion.",
       linked
@@ -29,9 +29,14 @@
             ? "Swing an arrow to cycle guides. Sneak and swing it to stop."
             : "Ready immediately. No selection step.",
       "Swing a feather twice to hide and restore the build. A received swing briefly flashes cyan above the anchor.",
-      "Leather cycles through the occupied layers, then all layers. Sneak to reverse. Floor components follow their supports.",
+      "Leather cycles through the occupied layers. Sneak to reverse. Floor components follow their supports.",
+      ...(large
+        ? [
+            "Large builds wrap between the first and last layers. Use paper to show all layers. Placement checks cover only the selected layer.",
+          ]
+        : ["Stepping past the last layer shows all layers."]),
       "Amethyst shard adjusts opacity in 10% steps from 40% to 100%. Only embedded textures can fade.",
-      "Swing an iron ingot to check visible layers. Red ! marks missing or incorrect blocks. Swing again to stop.",
+      "Swing an iron ingot to check placement. Red ! marks missing or incorrect blocks. Swing again to stop.",
       "Amber means checking. Green means all expected blocks matched. Air and block states are ignored.",
       "If nothing responds, try disabling Paper Doll and switching between first and third person.",
       "These local controls can conflict with player animation and render packs. Edits can reset on reload.",
@@ -213,7 +218,7 @@
       flash: "q.time_stamp",
     });
     apply += when(op + "==1", v + "hidden=1-" + v + "hidden;");
-    // All layers is a step between the top and bottom in either direction.
+    // Avoid accidentally drawing the entire build when stepping across an end.
     // Remember the flint selection while the complete guide is visible.
     let step =
       level +
@@ -236,27 +241,25 @@
           level + ">" + ys[i - 1] + "&&" + level + "<" + ys[i],
           level + "=" + dir + ">0?" + ys[i] + ":" + ys[i - 1] + ";"
         );
-    step +=
-      mode +
-      "=(" +
-      level +
-      "<" +
-      first +
-      "||" +
-      level +
-      ">" +
-      last +
-      ")?0:" +
-      v +
-      "slice;" +
-      level +
-      "=math.clamp(" +
-      level +
-      "," +
-      first +
-      "," +
-      last +
-      ");";
+    const large = HC.largeBuild(g.scene);
+    // Skip whole geometry passes outside the view before checking individual
+    // bones. Keep the per-bone filter for gaps between occupied layers.
+    function inRange(parts) {
+      const layers = parts.map((p) => p.y + 1);
+      const low = Math.min(...layers),
+        high = Math.max(...layers);
+      const m = read("mode"),
+        y = read("level");
+      return `(${m}==0||(${y}>=${low}&&(${m}==2||${y}<=${high})))`;
+    }
+    if (large) {
+      step += when(level + "<" + first, level + "=" + last + ";");
+      step += when(level + ">" + last, level + "=" + first + ";");
+      step += mode + "=" + v + "slice;";
+    } else {
+      step += `${mode}=(${level}<${first}||${level}>${last})?0:${v}slice;`;
+      step += `${level}=math.clamp(${level},${first},${last});`;
+    }
     apply += when(classic + op + "==2", step);
     apply += when(classic + op + "==3", v + "check=1-" + v + "check;");
     apply += when(
@@ -357,6 +360,8 @@
       capture,
       consume,
       validation,
+      checkLayer: large ? (y) => read("level") + "==" + (y + 1) : null,
+      inRange: large && !smart ? inRange : null,
       smart,
       show: library ? selected : null,
       focus: "math.abs(q.time_stamp-(" + v + "flash??-100))<12",
@@ -406,7 +411,12 @@
     const byName = guides.some((g) => g.link);
     extras["CONTROLS.txt"] = new TextEncoder().encode(
       (hud ? HC.uiInput.instructions + "\n\n" : "") +
-        instructions(guides.length > 1, library, byName)
+        instructions(
+          guides.length > 1,
+          library,
+          byName,
+          guides.some((g) => HC.largeBuild(g.scene))
+        )
     );
     if (guides.some((g) => g.smart))
       extras["CONTROLS.txt"] = new TextEncoder().encode(

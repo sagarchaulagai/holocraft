@@ -34,6 +34,16 @@
   const example = () => current.scene.format === "Example";
   const pretty = (d) => d[0].toUpperCase() + d.slice(1).replaceAll("_", " ");
   const count = (n) => n.toLocaleString("en-US");
+  // Imported scenes are immutable. Scrubbing only changes the guide's settings.
+  const layerCounts = new WeakMap();
+  function countsFor(scene) {
+    if (!layerCounts.has(scene)) {
+      const counts = Array(scene.size[1]).fill(0);
+      for (const y of HC.buildLayers(scene).values()) counts[y]++;
+      layerCounts.set(scene, counts);
+    }
+    return layerCounts.get(scene);
+  }
   const picker = HC.packPicker(download, project, () => {
     $("multiple").value = "switch";
     refresh();
@@ -56,9 +66,8 @@
     const preview = smartPanel.render();
     const { size } = viewer.display(preview, project.host, project.images);
     $("size").textContent = size.join(" × ");
-    $("count").textContent = count(
-      [...HC.buildLayers(scene).values()].filter((y) => HC.visible(y, g)).length
-    );
+    const counts = countsFor(scene);
+    $("count").textContent = count(counts.reduce((n, c, y) => n + (HC.visible(y, g) ? c : 0), 0));
     if (project.smart && g.plan) {
       const ids = g.plan.steps[g.cursor].ids;
       $("count").textContent = count(
@@ -80,7 +89,14 @@
       : project.guides.length +
         " of 4 structures · " +
         count(project.guides.reduce((n, x) => n + x.scene.blocks.length, 0)) +
-        " of 8,192 blocks" +
+        " of " +
+        count(HC.MAX_BLOCKS) +
+        " blocks" +
+        (HC.largeBuild(scene) && !project.smart
+          ? project.items || project.menu
+            ? ". Large build mode includes all layers in the pack."
+            : ". Large build. Fixed placement exports only the visible layers."
+          : "") +
         (split
           ? ". Activate " +
             project.guides[0].scene.name +
@@ -92,7 +108,8 @@
     $("seat").hidden = project.host !== "cushion";
     $("knot").hidden = !$("seat").hidden;
     $("label").closest("label").hidden = project.guides.length === 1 || split;
-    const { first, last } = HC.layerRange(scene);
+    const first = counts.findIndex(Boolean),
+      last = counts.findLastIndex(Boolean);
     $("layer").min = first + 1;
     $("layer").max = last + 1;
     $("layer").disabled = first === last;
@@ -198,7 +215,14 @@
     };
   $("layer").oninput = (e) => {
     if (current.mode === "all") current.mode = "slice";
-    current.layer = +e.target.value - 1;
+    let layer = +e.target.value - 1;
+    if (HC.largeBuild(current.scene)) {
+      const counts = countsFor(current.scene);
+      const direction = layer < current.layer ? -1 : 1;
+      while (!counts[layer] && layer >= 0 && layer < counts.length) layer += direction;
+      if (!counts[layer]) layer = current.layer;
+    }
+    current.layer = layer;
     refresh();
   };
   $("reset").onclick = viewer.reset;
@@ -449,10 +473,7 @@
         while (next.some((g) => g.site.join() === guide.site.join())) guide.site[0]++;
         next.push(guide);
       }
-      HC.need(
-        next.reduce((n, g) => n + g.scene.blocks.length, 0) <= HC.MAX_BLOCKS,
-        "Combined structures exceed 8,192 blocks."
-      );
+      HC.checkBlockCount(next.reduce((n, g) => n + g.scene.blocks.length, 0));
       if (replace && project.title === current.scene.name)
         project.title = next[0].scene.name.slice(0, 48);
       current = next[replace ? 0 : project.guides.length];

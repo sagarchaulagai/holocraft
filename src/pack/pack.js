@@ -14,10 +14,7 @@
     let total = 0;
     for (const g of guides) {
       total += g.scene.blocks.length;
-      need(
-        total <= HC.MAX_BLOCKS,
-        "Use at most 8,192 blocks. Remove a guide or use a smaller structure."
-      );
+      HC.checkBlockCount(total);
       need(
         integer(g.turn, 0, 3) &&
           ["outline", "solid", "bedrock", "pixel", "full", "atlas", "print"].includes(g.style),
@@ -138,6 +135,25 @@
   }
 
   const detailed = (g) => g.style === "full" || g.style === "atlas" || g.style === "print";
+  // Limit by faces, not the number of textures. A solid build can have only
+  // one texture. Keep existing batch boundaries and never split a block.
+  const FILE_FACES = 60000;
+  function* meshGroups(passes) {
+    for (const [path, parts] of passes) {
+      let start = 0,
+        faces = 0;
+      for (const [i, part] of parts.entries()) {
+        if (faces + part.faces > FILE_FACES) {
+          yield [path, parts.slice(start, i)];
+          start = i;
+          faces = 0;
+        }
+        faces += part.faces;
+      }
+      yield [path, parts.slice(start)];
+    }
+  }
+
   async function resources(project) {
     validate(project);
     project = HC.smartPack.prepare(project);
@@ -180,8 +196,24 @@
     if (menu || items || guides.some((g) => g.style === "print"))
       manifest.metadata = { authors: ["HoloCraft"] };
     if (menu) manifest.settings = [];
-    const printModels = [],
-      extras = {};
+    const extras = {};
+    let page,
+      pageFaces = 0,
+      pageIndex = 0;
+    function addModel(model, faces) {
+      if (!page || pageFaces + faces > FILE_FACES) {
+        const suffix = pageIndex ? "_" + pageIndex : "";
+        page = [];
+        extras["models/entity/" + key + "_hp" + suffix + ".geo.json"] = {
+          format_version: "1.16.0",
+          "minecraft:geometry": page,
+        };
+        pageIndex++;
+        pageFaces = 0;
+      }
+      page.push(model);
+      pageFaces += faces;
+    }
     const knot = host === "leash_knot";
     const textures = knot
       ? { default: "textures/entity/lead_knot" }
@@ -266,7 +298,9 @@
       } = print ? { boxes: [], size: g.scene.size } : HC.plan(g.scene, g.turn, full);
       const active = boxes.filter((b) => live || HC.visible(b.layer, g));
       const groups = print
-        ? print.passes
+        ? g.prebuilt
+          ? print.passes
+          : meshGroups(print.passes)
         : full
           ? HC.detail.batches(active, g.turn, images, g.style === "atlas")
           : g.style === "bedrock"
@@ -297,12 +331,16 @@
           if (g.link) {
             for (const [p, path] of print.steps)
               textures[alias + (p === 100 ? "" : "_" + p)] = path;
-          } else {
+          } else if (!textures[alias]) {
             textures[alias] = "textures/hc/" + id;
             extras[textures[alias] + ".png"] = await print.mapped.png();
           }
         }
-        desc.render_controllers.push({ [rc]: gate });
+        // The first model also owns the validation locators. Keep it active
+        // even when its texture is absent on the current layer.
+        const visible =
+          print && pass > 1 && state?.inRange ? gate + " && " + state.inRange(parts) : gate;
+        desc.render_controllers.push({ [rc]: visible });
         const material = g.style === "solid" ? "Material.default" : "Material.hc";
         const render = (controllers[rc] = {
           geometry: "Geometry." + part,
@@ -335,16 +373,19 @@
             reference: g.link ? undefined : images.get("#hologram")?.structure,
           });
         if (print) {
-          const bones = parts.map(({ y, index, step, focus, poly_mesh }) => ({
+          const bones = parts.map((p) => ({
             name:
               sourcePart +
               "_y" +
-              y +
+              p.y +
               "_" +
-              index +
-              (step === undefined ? "" : "_s" + step + "_m" + focus),
+              p.index +
+              (p.step === undefined ? "" : "_s" + p.step + "_m" + p.focus),
             pivot: [0, 0, 0],
-            poly_mesh,
+            // zip() serializes and compresses one geometry file at a time.
+            get poly_mesh() {
+              return p.poly_mesh;
+            },
           }));
           // Keep both visibility paths identical. Mesh bones can require a
           // zero scale even when the corresponding part is already hidden.
@@ -371,17 +412,20 @@
             continue;
           }
           const identifier = (desc.geometry[part] = "geometry." + key + "_" + part);
-          printModels.push({
-            description: {
-              identifier,
-              texture_width: path ? 16 : print.mapped.width,
-              texture_height: path ? 16 : print.mapped.height,
-              visible_bounds_width: 2 * radius + 4,
-              visible_bounds_height: h + (live ? 20 : 4),
-              visible_bounds_offset: [0, y + h / 2, 0],
+          addModel(
+            {
+              description: {
+                identifier,
+                texture_width: path ? 16 : print.mapped.width,
+                texture_height: path ? 16 : print.mapped.height,
+                visible_bounds_width: 2 * radius + 4,
+                visible_bounds_height: h + (live ? 20 : 4),
+                visible_bounds_offset: [0, y + h / 2, 0],
+              },
+              bones,
             },
-            bones,
-          });
+            parts.reduce((n, p) => n + p.faces, 0)
+          );
           continue;
         }
         if (!path) sheets.add(100);
@@ -448,11 +492,6 @@
       const path = (textures[name] = "textures/hc/" + key + "_" + name);
       pngs[path + ".png"] = await atlas(tiles, height, images, value);
     }
-    if (printModels.length)
-      extras["models/entity/" + key + "_hp.geo.json"] = {
-        format_version: "1.16.0",
-        "minecraft:geometry": printModels,
-      };
     if (models.length)
       extras["models/entity/" + key + ".geo.json"] = {
         format_version: hasDetail ? "1.21.0" : "1.12.0",
